@@ -5,6 +5,7 @@ import { CardView } from '../../src/components/Card';
 import { Button } from '../../src/components/ui/Button';
 import { Felt } from '../../src/components/ui';
 import { useProgress } from '../../src/store';
+import { dueSrsKeys } from '../../src/progress';
 import { colors } from '../../src/theme';
 
 interface Mode {
@@ -12,6 +13,7 @@ interface Mode {
   title: string;
   detail: string;
   type?: ExerciseType;
+  srs?: boolean;
 }
 
 const WEAK_SPOTS: Array<{ skill: 'valores' | 'pares' | 'mazo' | 'estrategia'; type: ExerciseType; title: string }> = [
@@ -25,7 +27,10 @@ export default function PracticeScreen() {
   const router = useRouter();
   const bests = useProgress((s) => s.bests);
   const mastery = useProgress((s) => s.mastery);
+  const srsCards = useProgress((s) => s.srsCards);
   const play = (type: ExerciseType) => router.push({ pathname: '/drill', params: { type } });
+  const playSrs = () => router.push({ pathname: '/drill', params: { type: 'strategy', srs: '1' } });
+  const dueCount = dueSrsKeys(srsCards).length;
 
   const tried = WEAK_SPOTS.filter((spot) => mastery[spot.skill]);
   const weakest = tried.length
@@ -38,7 +43,7 @@ export default function PracticeScreen() {
     { icon: '±1', title: 'Relámpago', detail: bests['value-rapid'] ? `Récord ${bests['value-rapid'].correct}/${bests['value-rapid'].total}` : 'Nuevo', type: 'value-rapid' },
     { icon: '52', title: 'Cuenta el mazo', detail: bests['count-shoe']?.seconds ? `${bests['count-shoe'].seconds} s` : 'Nuevo', type: 'count-shoe' },
     { icon: '♠', title: 'Cuenta la ronda', detail: bests['count-round'] ? `${bests['count-round'].correct}/${bests['count-round'].total}` : 'Nuevo', type: 'count-round' },
-    { icon: '↻', title: 'Repaso', detail: mastery.estrategia ? `${mastery.estrategia.attempts} hechas` : 'Nuevo', type: 'strategy' },
+    { icon: '↻', title: 'Repaso', detail: dueCount > 0 ? `${dueCount} pendientes` : mastery.estrategia ? `${mastery.estrategia.attempts} hechas` : 'Nuevo', type: 'strategy', srs: true },
     { icon: '21', title: 'Mesa', detail: 'Pronto' },
   ];
 
@@ -67,7 +72,7 @@ export default function PracticeScreen() {
               accessibilityRole="button"
               accessibilityState={{ disabled }}
               disabled={disabled}
-              onPress={() => mode.type && play(mode.type)}
+              onPress={() => (mode.srs ? playSrs() : mode.type && play(mode.type))}
               style={[styles.row, disabled && styles.rowDisabled]}
             >
               <View style={[styles.iconTile, disabled && styles.iconTileDisabled]}>
@@ -86,7 +91,7 @@ export default function PracticeScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.night, padding: 20, paddingTop: 56, gap: 16 },
   title: { color: colors.cream, fontSize: 34, fontWeight: '800' },
-  hero: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', gap: 14, paddingVertical: 22 },
+  hero: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', minHeight: 340, gap: 14, paddingVertical: 22 },
   heroEyebrow: { color: colors.cream, fontSize: 16 },
   cards: { flexDirection: 'row', marginLeft: -16 },
   overlap: { marginLeft: -18, zIndex: 1 },

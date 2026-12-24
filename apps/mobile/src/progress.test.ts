@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createMastery, recordAttempt } from '@bcg/engine';
-import { isSkillDone, levelInfo, streakDays } from './progress';
+import { dueSrsKeys, isSkillDone, levelInfo, streakDays } from './progress';
 
 describe('progress helpers', () => {
   test('streak counts consecutive goal days ending today', () => {
@@ -19,6 +19,17 @@ describe('progress helpers', () => {
     expect(levelInfo(0)).toEqual({ level: 1, into: 0, faltan: 100 });
     expect(levelInfo(65)).toEqual({ level: 1, into: 65, faltan: 35 });
     expect(levelInfo(100)).toEqual({ level: 2, into: 0, faltan: 100 });
+  });
+
+  test('dueSrsKeys returns due cards earliest first', () => {
+    const now = Date.parse('2026-12-24T12:00:00Z');
+    const cards = {
+      b: { dueAt: '2026-12-24T10:00:00Z' },
+      a: { dueAt: '2026-12-24T09:00:00Z' },
+      future: { dueAt: '2026-12-25T09:00:00Z' },
+    };
+    expect(dueSrsKeys(cards, now)).toEqual(['a', 'b']);
+    expect(dueSrsKeys({}, now)).toEqual([]);
   });
 
   test('skill is done after 10 attempts with mastery >= 0.8', () => {

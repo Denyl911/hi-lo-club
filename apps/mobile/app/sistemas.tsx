@@ -71,6 +71,7 @@ const styles = StyleSheet.create({
     flexGrow: 0,
     flexShrink: 0,
     flexBasis: 'auto',
+    minHeight: 330,
     alignItems: 'stretch',
     borderColor: colors.gold,
     borderWidth: 2,

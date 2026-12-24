@@ -30,6 +30,17 @@ export function levelInfo(xp: number): { level: number; into: number; faltan: nu
   return { level, into, faltan: 100 - into };
 }
 
+/** Keys of SRS cards due at or before now, earliest first. */
+export function dueSrsKeys(
+  cards: Record<string, { dueAt: string }>,
+  nowMs: number = Date.now(),
+): string[] {
+  return Object.entries(cards)
+    .filter(([, card]) => Date.parse(card.dueAt) <= nowMs)
+    .sort((a, b) => Date.parse(a[1].dueAt) - Date.parse(b[1].dueAt))
+    .map(([key]) => key);
+}
+
 // shortcut: criterio provisional de nodo completado; calibrar umbrales con testers (BASES.md §7).
 export function isSkillDone(state: MasteryState | undefined): boolean {
   return !!state && state.attempts >= 10 && state.mastery >= 0.8;

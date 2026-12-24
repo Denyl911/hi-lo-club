@@ -1,6 +1,13 @@
 import { create } from 'zustand';
 import { storage as Storage } from './storage';
-import { createMastery, recordAttempt, type MasteryState } from '@bcg/engine';
+import {
+  createMastery,
+  createSrsCard,
+  gradeForAnswer,
+  recordAttempt,
+  reviewSrsCard,
+  type MasteryState,
+} from '@bcg/engine';
 import { todayKey, type Skill } from './progress';
 
 const KEY = 'bcg-progress-v1';
@@ -10,6 +17,35 @@ export interface Best {
   total: number;
   avgMs: number;
   seconds?: number;
+}
+
+/** FSRS card as persisted (dates as ISO strings); revived before reviewing. */
+export interface StoredSrsCard {
+  stability: number;
+  difficulty: number;
+  dueAt: string;
+  lastReviewAt: string | null;
+  state: number;
+  scheduleStatus: string;
+  cardId: string;
+  reps: number;
+  lapses: number;
+  scheduledDays: number;
+  learningStep: number;
+}
+
+type SrsCard = Awaited<ReturnType<typeof createSrsCard>>;
+
+export function reviveSrsCard(card: StoredSrsCard): SrsCard {
+  return {
+    ...card,
+    dueAt: new Date(card.dueAt),
+    lastReviewAt: card.lastReviewAt ? new Date(card.lastReviewAt) : null,
+  } as unknown as SrsCard;
+}
+
+export function serializeSrsCard(card: SrsCard): StoredSrsCard {
+  return JSON.parse(JSON.stringify(card)) as StoredSrsCard;
 }
 
 interface ProgressState {
@@ -22,16 +58,26 @@ interface ProgressState {
   bests: Partial<Record<string, Best>>;
   shoeExact: boolean;
   completedLessons: string[];
+  srsCards: Record<string, StoredSrsCard>;
   load: () => Promise<void>;
   completeOnboarding: (goalXp: number) => void;
   completeLesson: (id: string) => void;
   recordItem: (skill: Skill, correct: boolean, responseMs: number) => void;
+  recordSrsReview: (key: string, correct: boolean, responseMs: number) => void;
   finishDrill: (key: string, best: Best, perfect: boolean, lessonId?: string) => void;
 }
 
 type Persisted = Pick<
   ProgressState,
-  'onboarded' | 'goalXp' | 'xp' | 'daily' | 'mastery' | 'bests' | 'shoeExact' | 'completedLessons'
+  | 'onboarded'
+  | 'goalXp'
+  | 'xp'
+  | 'daily'
+  | 'mastery'
+  | 'bests'
+  | 'shoeExact'
+  | 'completedLessons'
+  | 'srsCards'
 >;
 
 function persist(state: ProgressState) {
@@ -44,6 +90,7 @@ function persist(state: ProgressState) {
     bests: state.bests,
     shoeExact: state.shoeExact,
     completedLessons: state.completedLessons,
+    srsCards: state.srsCards,
   };
   // shortcut: escritura completa en cada cambio; suficiente para el volumen de una sesión de 3-5 min.
   Storage.set(KEY, JSON.stringify(data)).catch(() => undefined);
@@ -66,13 +113,18 @@ export const useProgress = create<ProgressState>((set, get) => ({
   bests: {},
   shoeExact: false,
   completedLessons: [],
+  srsCards: {},
 
   load: async () => {
     try {
       const raw = await Storage.get(KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<Persisted>;
-        set({ ...parsed, completedLessons: parsed.completedLessons ?? [] });
+        set({
+          ...parsed,
+          completedLessons: parsed.completedLessons ?? [],
+          srsCards: parsed.srsCards ?? {},
+        });
       }
     } catch {
       // Sin datos persistidos todavía: se arranca con el estado inicial.
@@ -104,6 +156,25 @@ export const useProgress = create<ProgressState>((set, get) => ({
       daily: { ...state.daily, [day]: (state.daily[day] ?? 0) + gained },
     });
     persist(get());
+  },
+
+  recordSrsReview: (key, correct, responseMs) => {
+    void (async () => {
+      try {
+        const existing = get().srsCards[key];
+        const card = existing ? reviveSrsCard(existing) : await createSrsCard(new Date());
+        const result = await reviewSrsCard({
+          card,
+          grade: gradeForAnswer(correct, responseMs, 3000),
+          now: new Date(),
+        });
+        set({ srsCards: { ...get().srsCards, [key]: serializeSrsCard(result.card) } });
+        persist(get());
+      } catch (error) {
+        // El SRS nunca debe bloquear el drill, pero el fallo debe verse.
+        console.warn('recordSrsReview failed', error);
+      }
+    })();
   },
 
   finishDrill: (key, best, perfect, lessonId) => {

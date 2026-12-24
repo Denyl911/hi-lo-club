@@ -2,6 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, Text, View, StyleSheet } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
+  allowedActions,
+  basicStrategy,
+  createDefaultRules,
   evaluateHand,
   generateExercises,
   getCountingSystem,
@@ -17,7 +20,7 @@ import {
   type ValueRapidExercise,
 } from '@bcg/engine';
 import { useProgress } from '../src/store';
-import type { Skill } from '../src/progress';
+import { dueSrsKeys, type Skill } from '../src/progress';
 import { CardBack, CardView } from '../src/components/Card';
 import { Button } from '../src/components/ui/Button';
 import { ChoiceButton, DrillHeader, Felt } from '../src/components/ui';
@@ -51,6 +54,32 @@ function handLabel(hand: readonly Card[]): string {
   if (ev.isBlackjack) return 'Blackjack';
   if (isPair(hand)) return `Par de ${hand[0]!.rank}`;
   return ev.isSoft ? `${ev.total} suave` : `${ev.total}`;
+}
+
+function srsKey(hand: readonly Card[], dealer: Card): string {
+  return `${hand.map((c) => c.rank).sort().join('+')}|${dealer.rank}`;
+}
+
+function exerciseFromSrsKey(key: string): StrategyExercise {
+  const [ranksPart, dealerRank] = key.split('|') as [string, string];
+  const suits: Card['suit'][] = ['spades', 'hearts', 'clubs', 'diamonds'];
+  const hand = ranksPart!.split('+').map((rank, i) => ({
+    rank: rank as Card['rank'],
+    suit: suits[i % suits.length]!,
+  })) as [Card, Card];
+  const dealerUp: Card = { rank: dealerRank as Card['rank'], suit: 'spades' };
+  const rules = createDefaultRules(6);
+  const allowed = allowedActions(hand, dealerUp, rules);
+  return {
+    id: `srs-${key}`,
+    type: 'strategy',
+    difficulty: 1,
+    hand,
+    dealerUp,
+    rules,
+    allowed,
+    answer: basicStrategy({ hand, dealerUp, rules, allowed }),
+  };
 }
 
 function CardsRow({ cards, size = 150, tilt = true }: { cards: Card[]; size?: number; tilt?: boolean }) {
@@ -243,14 +272,19 @@ function PairDrill({ seed, pair, skillOverride, lessonIdFor }: { seed: number; p
   );
 }
 
-function StrategyDrill({ seed, skillOverride, lessonIdFor }: { seed: number } & LessonProps) {
+function StrategyDrill({ seed, srsMode = false, skillOverride, lessonIdFor }: { seed: number; srsMode?: boolean } & LessonProps) {
   const router = useRouter();
   const recordItem = useProgress((s) => s.recordItem);
+  const recordSrsReview = useProgress((s) => s.recordSrsReview);
   const finishDrill = useProgress((s) => s.finishDrill);
+  const srsCards = useProgress((s) => s.srsCards);
   const finishedRef = useRef(false);
   const startedAt = useRef(Date.now());
   const { elapsed, reset } = useTimer(startedAt);
-  const [exercises] = useState(() => generateExercises('strategy', { seed, decks: 6 }, 10));
+  const [exercises, setExercises] = useState<StrategyExercise[]>(() => {
+    if (srsMode) return dueSrsKeys(srsCards).slice(0, 10).map(exerciseFromSrsKey);
+    return generateExercises('strategy', { seed, decks: 6 }, 10) as StrategyExercise[];
+  });
   const [index, setIndex] = useState(0);
   const [correct, setCorrect] = useState(0);
   const [times, setTimes] = useState<number[]>([]);
@@ -263,6 +297,22 @@ function StrategyDrill({ seed, skillOverride, lessonIdFor }: { seed: number } & 
     const avgMs = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
     finishDrill('strategy', { correct, total: exercises.length, avgMs }, correct === exercises.length, lessonIdFor?.(correct, exercises.length, avgMs));
   }, [done]);
+
+  if (exercises.length === 0) {
+    return (
+      <View style={styles.screen}>
+        <DrillHeader done={0} total={0} onClose={() => router.back()} />
+        <Felt>
+          <Text style={styles.question}>Sin repasos pendientes</Text>
+          <Text style={styles.resultLine}>Las jugadas que falles o tardes volverán aquí a su hora.</Text>
+        </Felt>
+        <Button
+          label="Serie de estrategia"
+          onPress={() => setExercises(generateExercises('strategy', { seed, decks: 6 }, 10) as StrategyExercise[])}
+        />
+      </View>
+    );
+  }
 
   const ex = exercises[index] as StrategyExercise;
   const label = handLabel(ex.hand);
@@ -278,6 +328,7 @@ function StrategyDrill({ seed, skillOverride, lessonIdFor }: { seed: number } & 
     const ms = elapsed();
     setTimes((t) => [...t, ms]);
     recordItem(skillOverride ?? 'estrategia', action === ex.answer, ms);
+    recordSrsReview(srsKey(ex.hand, ex.dealerUp), action === ex.answer, ms);
     if (action === ex.answer) {
       setCorrect((c) => c + 1);
       advance();
@@ -643,13 +694,14 @@ const CONTENT_SKILLS: Record<string, Skill> = {
 };
 
 export default function DrillScreen() {
-  const { type, lesson, len, skill: skillParam, acc, med } = useLocalSearchParams<{
+  const { type, lesson, len, skill: skillParam, acc, med, srs } = useLocalSearchParams<{
     type?: string;
     lesson?: string;
     len?: string;
     skill?: string;
     acc?: string;
     med?: string;
+    srs?: string;
   }>();
   const [seed] = useState(() => Math.floor(Math.random() * 1_000_000_000));
   const resolved: ExerciseType = TYPES.includes(type as ExerciseType) ? (type as ExerciseType) : 'cancel-pair';
@@ -671,7 +723,7 @@ export default function DrillScreen() {
     case 'value-rapid':
       return <PairDrill seed={seed} pair={false} {...lessonProps} />;
     case 'strategy':
-      return <StrategyDrill seed={seed} {...lessonProps} />;
+      return <StrategyDrill seed={seed} srsMode={srs === '1'} {...lessonProps} />;
     case 'count-shoe':
       return <ShoeDrill seed={seed} {...lessonProps} />;
     case 'count-round':

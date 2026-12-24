@@ -233,4 +233,19 @@ describe('mastery and betting', () => {
     expect(gradeForAnswer(true, 10000, 3000)).toBe(Rating.Hard);
     expect(gradeForAnswer(true, 1000, 3000)).toBe(Rating.Good);
   });
+
+  test('FSRS card survives a JSON roundtrip (dueAt revived as Date)', async () => {
+    const now = new Date('2026-12-22T12:00:00Z');
+    const card = await createSrsCard(now);
+    const reviewed = await reviewSrsCard({ card, grade: Rating.Good, now });
+    const stored = JSON.parse(JSON.stringify(reviewed.card));
+    const revived = {
+      ...stored,
+      dueAt: new Date(stored.dueAt),
+      lastReviewAt: stored.lastReviewAt ? new Date(stored.lastReviewAt) : null,
+    };
+    const again = await reviewSrsCard({ card: revived, grade: Rating.Good, now });
+    expect(again.repetitions).toBe(reviewed.repetitions + 1);
+    expect(again.nextReviewAt.getTime()).toBeGreaterThan(now.getTime());
+  });
 });

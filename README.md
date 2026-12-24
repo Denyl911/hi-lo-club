@@ -23,8 +23,10 @@ Este repo es la **Fase 0**: monorepo, motor puro testeado y base de la app Expo.
   con pantalla de error explicado y resultado. Persistencia mínima local
   (expo-sqlite/kv-store vía zustand): onboarding y meta una sola vez, XP y
   racha diarias, maestría por habilidad (`recordAttempt` del motor), récords
-  por drill y estado real en Hoy, Práctica, Camino y Perfil. El SRS
-  (`ts-fsrs`) aún no se conecta a la UI.
+  por drill y estado real en Hoy, Práctica, Camino y Perfil. Repaso SRS
+  real (`ts-fsrs`): cada jugada de estrategia crea/actualiza su tarjeta
+  (fallo = Again, lenta = Hard, normal = Good; base 3 s) y el modo Repaso
+  entrena solo las vencidas, con contador de pendientes en Práctica.
 
 Todavía no hay: SQLite/Drizzle (tablas y sync), notificaciones, backend,
 ligas ni monetización.
