@@ -15,6 +15,8 @@ import {
   type StrategyExercise,
   type ValueRapidExercise,
 } from '@bcg/engine';
+import { useProgress } from '../src/store';
+import type { Skill } from '../src/progress';
 import { CardBack, CardView } from '../src/components/Card';
 import { Button } from '../src/components/ui/Button';
 import { ChoiceButton, DrillHeader, Felt } from '../src/components/ui';
@@ -129,6 +131,10 @@ function useTimer(startedAt: React.RefObject<number>) {
 /** Valor relámpago y cancela el par: misma pantalla, 1 o 2 cartas. */
 function PairDrill({ seed, pair }: { seed: number; pair: boolean }) {
   const router = useRouter();
+  const recordItem = useProgress((s) => s.recordItem);
+  const finishDrill = useProgress((s) => s.finishDrill);
+  const finishedRef = useRef(false);
+  const skill: Skill = pair ? 'pares' : 'valores';
   const startedAt = useRef(Date.now());
   const { elapsed, reset } = useTimer(startedAt);
   const [exercises] = useState(() =>
@@ -139,6 +145,13 @@ function PairDrill({ seed, pair }: { seed: number; pair: boolean }) {
   const [times, setTimes] = useState<number[]>([]);
   const [wrong, setWrong] = useState(false);
   const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    if (!done || finishedRef.current) return;
+    finishedRef.current = true;
+    const avgMs = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
+    finishDrill(pair ? 'cancel-pair' : 'value-rapid', { correct, total: exercises.length, avgMs }, correct === exercises.length);
+  }, [done]);
 
   const ex = exercises[index] as CancelPairExercise | ValueRapidExercise;
   const cards: Card[] = pair ? (ex as CancelPairExercise).cards : [(ex as ValueRapidExercise).card];
@@ -153,6 +166,7 @@ function PairDrill({ seed, pair }: { seed: number; pair: boolean }) {
   const answer = (value: number) => {
     const ms = elapsed();
     setTimes((t) => [...t, ms]);
+    recordItem(skill, value === ex.answer, ms);
     if (value === ex.answer) {
       setCorrect((c) => c + 1);
       advance();
@@ -225,6 +239,9 @@ function PairDrill({ seed, pair }: { seed: number; pair: boolean }) {
 
 function StrategyDrill({ seed }: { seed: number }) {
   const router = useRouter();
+  const recordItem = useProgress((s) => s.recordItem);
+  const finishDrill = useProgress((s) => s.finishDrill);
+  const finishedRef = useRef(false);
   const startedAt = useRef(Date.now());
   const { elapsed, reset } = useTimer(startedAt);
   const [exercises] = useState(() => generateExercises('strategy', { seed, decks: 6 }, 10));
@@ -233,6 +250,13 @@ function StrategyDrill({ seed }: { seed: number }) {
   const [times, setTimes] = useState<number[]>([]);
   const [wrong, setWrong] = useState(false);
   const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    if (!done || finishedRef.current) return;
+    finishedRef.current = true;
+    const avgMs = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
+    finishDrill('strategy', { correct, total: exercises.length, avgMs }, correct === exercises.length);
+  }, [done]);
 
   const ex = exercises[index] as StrategyExercise;
   const label = handLabel(ex.hand);
@@ -245,7 +269,9 @@ function StrategyDrill({ seed }: { seed: number }) {
   };
 
   const answer = (action: Action) => {
-    setTimes((t) => [...t, elapsed()]);
+    const ms = elapsed();
+    setTimes((t) => [...t, ms]);
+    recordItem('estrategia', action === ex.answer, ms);
     if (action === ex.answer) {
       setCorrect((c) => c + 1);
       advance();
@@ -321,6 +347,8 @@ function StrategyDrill({ seed }: { seed: number }) {
 
 function ShoeDrill({ seed }: { seed: number }) {
   const router = useRouter();
+  const recordItem = useProgress((s) => s.recordItem);
+  const finishDrill = useProgress((s) => s.finishDrill);
   const [ex] = useState(() => generateExercises('count-shoe', { seed, decks: 1 }, 1)[0] as CountShoeExercise);
   const [index, setIndex] = useState(0);
   const [seconds, setSeconds] = useState(0);
@@ -363,7 +391,15 @@ function ShoeDrill({ seed }: { seed: number }) {
           <Text style={styles.question}>¿Cuánto llevas?</Text>
         </Felt>
         <Stepper value={guess} onChange={setGuess} />
-        <Button label="Comprobar" onPress={() => setPhase('done')} />
+        <Button
+          label="Comprobar"
+          onPress={() => {
+            const ok = guess === ex.answer;
+            recordItem('mazo', ok, seconds * 1000);
+            finishDrill('count-shoe', { correct: ok ? 1 : 0, total: 1, avgMs: seconds * 1000, seconds }, ok);
+            setPhase('done');
+          }}
+        />
       </View>
     );
   }
@@ -389,6 +425,9 @@ function ShoeDrill({ seed }: { seed: number }) {
 
 function RoundDrill({ seed }: { seed: number }) {
   const router = useRouter();
+  const recordItem = useProgress((s) => s.recordItem);
+  const finishDrill = useProgress((s) => s.finishDrill);
+  const finishedRef = useRef(false);
   const startedAt = useRef(Date.now());
   const { elapsed, reset } = useTimer(startedAt);
   const [exercises] = useState(() => generateExercises('count-round', { seed, decks: 6 }, 5));
@@ -397,6 +436,13 @@ function RoundDrill({ seed }: { seed: number }) {
   const [times, setTimes] = useState<number[]>([]);
   const [guess, setGuess] = useState(0);
   const [phase, setPhase] = useState<'observe' | 'answer' | 'reveal' | 'done'>('observe');
+
+  useEffect(() => {
+    if (phase !== 'done' || finishedRef.current) return;
+    finishedRef.current = true;
+    const avgMs = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
+    finishDrill('count-round', { correct, total: exercises.length, avgMs }, correct === exercises.length);
+  }, [phase]);
 
   const ex = exercises[index] as CountRoundExercise;
   const wasRight = guess === ex.answerAfterUp;
@@ -469,7 +515,9 @@ function RoundDrill({ seed }: { seed: number }) {
           <Button
             label="Comprobar"
             onPress={() => {
-              setTimes((t) => [...t, elapsed()]);
+              const ms = elapsed();
+              setTimes((t) => [...t, ms]);
+              recordItem('ronda', guess === ex.answerAfterUp, ms);
               if (guess === ex.answerAfterUp) setCorrect((c) => c + 1);
               setPhase('reveal');
             }}

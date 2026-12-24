@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button } from '../src/components/ui/Button';
+import { useProgress } from '../src/store';
 import { colors } from '../src/theme';
 
 const GOALS = [
@@ -12,7 +13,13 @@ const GOALS = [
 
 export default function GoalScreen() {
   const router = useRouter();
-  const [selected, setSelected] = useState(1);
+  const completeOnboarding = useProgress((s) => s.completeOnboarding);
+  const storedGoal = useProgress((s) => s.goalXp);
+  const [selected, setSelected] = useState(() => {
+    const idx = GOALS.findIndex((g) => g.xp === storedGoal);
+    return idx >= 0 ? idx : 1;
+  });
+  const confirm = () => completeOnboarding(GOALS[selected]!.xp);
 
   return (
     <View style={styles.screen}>
@@ -35,10 +42,19 @@ export default function GoalScreen() {
         })}
       </View>
       <View style={{ flex: 1 }} />
-      <Button label="Empezar" onPress={() => router.replace('/(tabs)')} />
+      <Button
+        label="Empezar"
+        onPress={() => {
+          confirm();
+          router.replace('/(tabs)');
+        }}
+      />
       <Pressable
         accessibilityRole="button"
-        onPress={() => router.push({ pathname: '/drill', params: { type: 'strategy' } })}
+        onPress={() => {
+          confirm();
+          router.push({ pathname: '/drill', params: { type: 'strategy' } });
+        }}
         style={styles.link}
       >
         <Text style={styles.linkText}>Ya sé contar: hacer prueba</Text>

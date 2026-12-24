@@ -20,10 +20,14 @@ Este repo es la **Fase 0**: monorepo, motor puro testeado y base de la app Expo.
   Hoy con fieltro y nodos, Práctica, Camino, Sistemas, Guía con celdas de color
   y Perfil con logros. Los drills (valor relámpago, cancela el par, ¿qué jugada?,
   cuenta el mazo y cuenta la ronda) ya corren con el motor `generateExercises`,
-  con pantalla de error explicado y resultado; sin persistencia todavía.
+  con pantalla de error explicado y resultado. Persistencia mínima local
+  (expo-sqlite/kv-store vía zustand): onboarding y meta una sola vez, XP y
+  racha diarias, maestría por habilidad (`recordAttempt` del motor), récords
+  por drill y estado real en Hoy, Práctica, Camino y Perfil. El SRS
+  (`ts-fsrs`) aún no se conecta a la UI.
 
-Todavía no hay: SQLite/Drizzle, sesiones/XP persistentes, notificaciones,
-backend, ligas ni monetización.
+Todavía no hay: SQLite/Drizzle (tablas y sync), notificaciones, backend,
+ligas ni monetización.
 
 ## Stack de UI
 

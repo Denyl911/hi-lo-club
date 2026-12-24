@@ -3,23 +3,44 @@ import { useRouter } from 'expo-router';
 import { CardView } from '../../src/components/Card';
 import { Button } from '../../src/components/ui/Button';
 import { Felt } from '../../src/components/ui';
+import { useProgress } from '../../src/store';
+import { isSkillDone, streakDays, todayKey } from '../../src/progress';
 import { colors } from '../../src/theme';
 
-const STEPS = [
-  { label: 'Valores', state: 'done' as const },
-  { label: 'Pares', state: 'current' as const },
-  { label: 'Cuenta', state: 'locked' as const },
-];
+type StepState = 'done' | 'current' | 'locked';
 
 export default function TodayScreen() {
   const router = useRouter();
+  const daily = useProgress((s) => s.daily);
+  const goalXp = useProgress((s) => s.goalXp);
+  const mastery = useProgress((s) => s.mastery);
+
+  const streak = streakDays(daily, goalXp);
+  const todayXp = daily[todayKey()] ?? 0;
+  const secuencia: Array<{ label: string; skill: 'valores' | 'pares' | 'mazo' }> = [
+    { label: 'Valores', skill: 'valores' },
+    { label: 'Pares', skill: 'pares' },
+    { label: 'Cuenta', skill: 'mazo' },
+  ];
+  let unlocked = true;
+  const STEPS = secuencia.map((step) => {
+    const done = isSkillDone(mastery[step.skill]);
+    const state: StepState = !unlocked ? 'locked' : done ? 'done' : 'current';
+    if (!done) unlocked = false;
+    return { ...step, state };
+  });
+
   const play = () => router.push({ pathname: '/drill', params: { type: 'cancel-pair' } });
 
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
-        <Text style={styles.streak}>Racha: 1 día</Text>
-        <Text style={styles.xp}>25 / 30 XP</Text>
+        <Text style={styles.streak}>
+          Racha: {streak} {streak === 1 ? 'día' : 'días'}
+        </Text>
+        <Text style={styles.xp}>
+          {todayXp} / {goalXp} XP
+        </Text>
       </View>
 
       <Felt>

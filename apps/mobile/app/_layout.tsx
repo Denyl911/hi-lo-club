@@ -1,10 +1,14 @@
 import '../global.css';
 
+import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useProgress } from '../src/store';
 
-// shortcut: onboarding shows on every launch until persistence lands (Fase 1).
 export default function RootLayout() {
+  useEffect(() => {
+    void useProgress.getState().load();
+  }, []);
   return (
     <>
       <StatusBar style="light" />

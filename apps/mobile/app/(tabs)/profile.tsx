@@ -1,7 +1,9 @@
 import { Pressable, Text, View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CardBack } from '../../src/components/Card';
-import { colors } from '../../src/theme';
+import { useProgress } from '../../src/store';
+import { levelInfo, streakDays } from '../../src/progress';
+import { colors, fmtSeconds } from '../../src/theme';
 
 interface Achievement {
   label: string;
@@ -10,14 +12,7 @@ interface Achievement {
   done?: boolean;
 }
 
-// shortcut: progreso ficticio de las maquetas; se conecta a la persistencia en Fase 1.
-const ACHIEVEMENTS: Achievement[] = [
-  { label: 'Primer mazo exacto', glyph: 'A ♠', done: true },
-  { label: 'Mazo veloz', text: '40s' },
-  { label: 'Jugadas seguidas', text: '50' },
-  { label: 'Días de racha', text: '7' },
-  { label: 'Días de racha', text: '30' },
-];
+const LEVEL_NAMES = ['Turista de casino', 'Contador novel', 'Ojo de pitón', 'Tiburón de fieltro'];
 
 function AchievementTile({ item }: { item: Achievement }) {
   return (
@@ -39,19 +34,42 @@ function AchievementTile({ item }: { item: Achievement }) {
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const xp = useProgress((s) => s.xp);
+  const daily = useProgress((s) => s.daily);
+  const goalXp = useProgress((s) => s.goalXp);
+  const bests = useProgress((s) => s.bests);
+  const mastery = useProgress((s) => s.mastery);
+  const shoeExact = useProgress((s) => s.shoeExact);
+
+  const { level, into, faltan } = levelInfo(xp);
+  const streak = streakDays(daily, goalXp);
+  const shoeSeconds = bests['count-shoe']?.seconds;
+  const pairAvg = bests['cancel-pair'] ? fmtSeconds(bests['cancel-pair'].avgMs / 1000) : '—';
+
+  const ACHIEVEMENTS: Achievement[] = [
+    { label: 'Primer mazo exacto', glyph: 'A ♠', done: shoeExact },
+    { label: 'Mazo veloz', text: '40s', done: shoeSeconds !== undefined && shoeSeconds <= 40 },
+    { label: 'Jugadas seguidas', text: '50', done: (mastery.estrategia?.bestStreak ?? 0) >= 50 },
+    { label: 'Días de racha', text: '7', done: streak >= 7 },
+    { label: 'Días de racha', text: '30', done: streak >= 30 },
+  ];
+  const achieved = ACHIEVEMENTS.filter((a) => a.done).length;
+
   return (
     <View style={styles.screen}>
-      <Text style={styles.title}>Turista de casino</Text>
+      <Text style={styles.title}>{LEVEL_NAMES[level - 1] ?? `Nivel ${level}`}</Text>
       <View style={styles.track}>
-        <View style={[styles.fill, { width: '38%' }]} />
+        <View style={[styles.fill, { width: `${into}%` }]} />
       </View>
-      <Text style={styles.muted}>Faltan 35 XP para el nivel 2</Text>
+      <Text style={styles.muted}>
+        Faltan {faltan} XP para el nivel {level + 1}
+      </Text>
 
       <View style={styles.stats}>
         {[
-          ['1', 'día de racha'],
-          ['48 s', 'mejor mazo'],
-          ['1,3 s', 'por par'],
+          [String(streak), streak === 1 ? 'día de racha' : 'días de racha'],
+          [shoeSeconds !== undefined ? `${shoeSeconds} s` : '—', 'mejor mazo'],
+          [pairAvg, 'por par'],
         ].map(([value, label]) => (
           <View key={label} style={styles.stat}>
             <Text style={styles.statValue}>{value}</Text>
@@ -60,7 +78,7 @@ export default function ProfileScreen() {
         ))}
       </View>
 
-      <Text style={styles.section}>Logros, 1 de 5</Text>
+      <Text style={styles.section}>Logros, {achieved} de 5</Text>
       <View style={styles.grid}>
         {ACHIEVEMENTS.map((item) => (
           <AchievementTile key={item.label + (item.text ?? '')} item={item} />

@@ -2,6 +2,8 @@ import { Pressable, ScrollView, Text, View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { ExerciseType } from '@bcg/engine';
 import { CardBack } from '../src/components/Card';
+import { useProgress } from '../src/store';
+import { isSkillDone, type Skill } from '../src/progress';
 import { colors } from '../src/theme';
 
 type NodeState = 'done' | 'current' | 'locked';
@@ -20,17 +22,7 @@ interface Section {
 
 const locked = (label: string): Node => ({ label, state: 'locked' });
 
-const SECTIONS: Section[] = [
-  {
-    title: 'El conteo',
-    progress: '1 de 4',
-    nodes: [
-      { label: 'Valores', state: 'done' },
-      { label: 'Pares', state: 'current', type: 'cancel-pair' },
-      locked('Corrida'),
-      locked('Mazo'),
-    ],
-  },
+const STATIC_SECTIONS: Section[] = [
   {
     title: 'Estrategia',
     progress: '0 de 4',
@@ -84,7 +76,31 @@ function NodeTile({ node, onPlay }: { node: Node; onPlay: (type: ExerciseType) =
 
 export default function CaminoScreen() {
   const router = useRouter();
+  const mastery = useProgress((s) => s.mastery);
   const play = (type: ExerciseType) => router.push({ pathname: '/drill', params: { type } });
+
+  const chain: Array<{ label: string; skill: Skill; type: ExerciseType }> = [
+    { label: 'Valores', skill: 'valores', type: 'value-rapid' },
+    { label: 'Pares', skill: 'pares', type: 'cancel-pair' },
+    { label: 'Corrida', skill: 'ronda', type: 'count-round' },
+    { label: 'Mazo', skill: 'mazo', type: 'count-shoe' },
+  ];
+  let unlocked = true;
+  const nodes: Node[] = chain.map((item) => {
+    const done = isSkillDone(mastery[item.skill]);
+    const node: Node = !unlocked
+      ? locked(item.label)
+      : done
+        ? { label: item.label, state: 'done' }
+        : { label: item.label, state: 'current', type: item.type };
+    if (!done) unlocked = false;
+    return node;
+  });
+  const doneCount = nodes.filter((n) => n.state === 'done').length;
+  const SECTIONS: Section[] = [
+    { title: 'El conteo', progress: `${doneCount} de 4`, nodes },
+    ...STATIC_SECTIONS,
+  ];
 
   return (
     <View style={styles.screen}>

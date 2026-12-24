@@ -4,6 +4,7 @@ import type { ExerciseType } from '@bcg/engine';
 import { CardView } from '../../src/components/Card';
 import { Button } from '../../src/components/ui/Button';
 import { Felt } from '../../src/components/ui';
+import { useProgress } from '../../src/store';
 import { colors } from '../../src/theme';
 
 interface Mode {
@@ -13,17 +14,33 @@ interface Mode {
   type?: ExerciseType;
 }
 
-const MODES: Mode[] = [
-  { icon: '±1', title: 'Relámpago', detail: 'Récord 42', type: 'value-rapid' },
-  { icon: '52', title: 'Cuenta el mazo', detail: '48 s', type: 'count-shoe' },
-  { icon: '♠', title: 'Cuenta la ronda', detail: 'Nuevo', type: 'count-round' },
-  { icon: '↻', title: 'Repaso', detail: '10 hoy', type: 'strategy' },
-  { icon: '21', title: 'Mesa', detail: 'Pronto' },
+const WEAK_SPOTS: Array<{ skill: 'valores' | 'pares' | 'mazo' | 'estrategia'; type: ExerciseType; title: string }> = [
+  { skill: 'valores', type: 'value-rapid', title: 'Valor relámpago' },
+  { skill: 'pares', type: 'cancel-pair', title: 'Cancela el par' },
+  { skill: 'mazo', type: 'count-shoe', title: 'Cuenta el mazo' },
+  { skill: 'estrategia', type: 'strategy', title: '¿Qué jugada?' },
 ];
 
 export default function PracticeScreen() {
   const router = useRouter();
+  const bests = useProgress((s) => s.bests);
+  const mastery = useProgress((s) => s.mastery);
   const play = (type: ExerciseType) => router.push({ pathname: '/drill', params: { type } });
+
+  const tried = WEAK_SPOTS.filter((spot) => mastery[spot.skill]);
+  const weakest = tried.length
+    ? tried.reduce((worst, spot) =>
+        mastery[spot.skill]!.mastery < mastery[worst.skill]!.mastery ? spot : worst,
+      )
+    : WEAK_SPOTS[1]!;
+
+  const MODES: Mode[] = [
+    { icon: '±1', title: 'Relámpago', detail: bests['value-rapid'] ? `Récord ${bests['value-rapid'].correct}/${bests['value-rapid'].total}` : 'Nuevo', type: 'value-rapid' },
+    { icon: '52', title: 'Cuenta el mazo', detail: bests['count-shoe']?.seconds ? `${bests['count-shoe'].seconds} s` : 'Nuevo', type: 'count-shoe' },
+    { icon: '♠', title: 'Cuenta la ronda', detail: bests['count-round'] ? `${bests['count-round'].correct}/${bests['count-round'].total}` : 'Nuevo', type: 'count-round' },
+    { icon: '↻', title: 'Repaso', detail: mastery.estrategia ? `${mastery.estrategia.attempts} hechas` : 'Nuevo', type: 'strategy' },
+    { icon: '21', title: 'Mesa', detail: 'Pronto' },
+  ];
 
   return (
     <View style={styles.screen}>
@@ -37,8 +54,8 @@ export default function PracticeScreen() {
             <CardView rank="4" suit="clubs" size={104} rotate={5} />
           </View>
         </View>
-        <Text style={styles.heroTitle}>Cancela el par</Text>
-        <Button label="Entrenar" onPress={() => play('cancel-pair')} />
+        <Text style={styles.heroTitle}>{weakest.title}</Text>
+        <Button label="Entrenar" onPress={() => play(weakest.type)} />
       </Felt>
 
       <View style={styles.list}>

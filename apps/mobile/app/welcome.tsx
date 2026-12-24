@@ -1,12 +1,16 @@
 import { Alert, Pressable, Text, View, StyleSheet } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { CardView } from '../src/components/Card';
 import { Button } from '../src/components/ui/Button';
 import { Felt } from '../src/components/ui';
+import { useProgress } from '../src/store';
 import { colors } from '../src/theme';
 
 export default function WelcomeScreen() {
   const router = useRouter();
+  const loaded = useProgress((s) => s.loaded);
+  const onboarded = useProgress((s) => s.onboarded);
+  if (loaded && onboarded) return <Redirect href="/(tabs)" />;
   return (
     <View style={styles.screen}>
       <Felt style={styles.panel}>
