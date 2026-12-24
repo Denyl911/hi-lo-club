@@ -5,6 +5,10 @@
   "skillIds": [
     "hilo.valores"
   ],
+  "theory": [
+    "Del 2 al 6 valen +1: son cartas pequeñas y dejan más cartas altas en el mazo.",
+    "7, 8 y 9 valen 0. El 10, la J, la Q, la K y el A valen −1."
+  ],
   "theoryCards": 2,
   "exercises": [
     {

@@ -18,6 +18,7 @@ export default function RootLayout() {
         <Stack.Screen name="goal" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="drill" />
+        <Stack.Screen name="lesson" />
         <Stack.Screen name="camino" />
         <Stack.Screen name="sistemas" />
       </Stack>

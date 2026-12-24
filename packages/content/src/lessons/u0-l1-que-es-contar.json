@@ -1,0 +1,16 @@
+{
+  "id": "u0-l1-que-es-contar",
+  "unitId": "u0-antes-de-empezar",
+  "title": "Qué es contar cartas",
+  "skillIds": ["intro.condiciones"],
+  "theory": [
+    "Contar es sumar las cartas vistas: del 2 al 6 suman +1, del 7 al 9 valen 0 y del 10 al A restan −1.",
+    "Un mazo completo equilibrado vuelve a 0: las cartas que quedan por salir se compensan.",
+    "Tu primera carta: di su valor enseguida, sin pensarlo."
+  ],
+  "theoryCards": 3,
+  "exercises": [
+    { "type": "value-rapid", "count": 5, "difficulty": 1 }
+  ],
+  "masteryThreshold": 0.95
+}

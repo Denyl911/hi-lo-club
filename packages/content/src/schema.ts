@@ -64,12 +64,14 @@ const exerciseSchema = z.discriminatedUnion('type', [
 ]);
 
 export const lessonSchema = z.object({
-  id: z.string().regex(/^u[1-4]-l[1-9][0-9]*-[a-z0-9-]+$/),
+  id: z.string().regex(/^u[0-4]-l[1-9][0-9]*-[a-z0-9-]+$/),
   unitId: z.string().min(1),
   title: z.string().min(1).max(80),
   skillIds: z.array(z.string().min(1)).min(1),
+  // Short on-screen explanations: at most 3 cards, one idea each (DESIGN.md §7).
+  theory: z.array(z.string().min(1).max(140)).max(3).default([]),
   theoryCards: z.number().int().min(0).max(3),
-  exercises: z.array(exerciseSchema).min(1),
+  exercises: z.array(exerciseSchema),
   masteryThreshold: z.number().min(0).max(1),
 });
 

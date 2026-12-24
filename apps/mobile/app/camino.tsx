@@ -1,6 +1,5 @@
 import { Pressable, ScrollView, Text, View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import type { ExerciseType } from '@bcg/engine';
 import { CardBack } from '../src/components/Card';
 import { useProgress } from '../src/store';
 import { isSkillDone, type Skill } from '../src/progress';
@@ -11,7 +10,7 @@ type NodeState = 'done' | 'current' | 'locked';
 interface Node {
   label: string;
   state: NodeState;
-  type?: ExerciseType;
+  lessonId?: string;
 }
 
 interface Section {
@@ -40,13 +39,13 @@ const STATIC_SECTIONS: Section[] = [
   },
 ];
 
-function NodeTile({ node, onPlay }: { node: Node; onPlay: (type: ExerciseType) => void }) {
+function NodeTile({ node, onOpen }: { node: Node; onOpen: (lessonId: string) => void }) {
   if (node.state === 'current') {
     return (
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Jugar ${node.label}`}
-        onPress={() => node.type && onPlay(node.type)}
+        onPress={() => node.lessonId && onOpen(node.lessonId)}
         style={styles.nodeWrap}
       >
         <View style={styles.nodeCurrentOuter}>
@@ -58,17 +57,33 @@ function NodeTile({ node, onPlay }: { node: Node; onPlay: (type: ExerciseType) =
       </Pressable>
     );
   }
+  const inner = (
+    <View style={styles.nodeInner}>
+      {node.state === 'done' ? (
+        <View style={styles.nodeDone}>
+          <Text style={styles.doneCheck}>✓</Text>
+        </View>
+      ) : (
+        <CardBack width={76} height={108} />
+      )}
+    </View>
+  );
+  if (node.state === 'done' && node.lessonId) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Repasar ${node.label}`}
+        onPress={() => onOpen(node.lessonId!)}
+        style={styles.nodeWrap}
+      >
+        {inner}
+        <Text style={styles.nodeLabel}>{node.label}</Text>
+      </Pressable>
+    );
+  }
   return (
     <View style={styles.nodeWrap} accessibilityLabel={node.label}>
-      <View style={styles.nodeInner}>
-        {node.state === 'done' ? (
-          <View style={styles.nodeDone}>
-            <Text style={styles.doneCheck}>✓</Text>
-          </View>
-        ) : (
-          <CardBack width={76} height={108} />
-        )}
-      </View>
+      {inner}
       <Text style={styles.nodeLabel}>{node.label}</Text>
     </View>
   );
@@ -77,13 +92,30 @@ function NodeTile({ node, onPlay }: { node: Node; onPlay: (type: ExerciseType) =
 export default function CaminoScreen() {
   const router = useRouter();
   const mastery = useProgress((s) => s.mastery);
-  const play = (type: ExerciseType) => router.push({ pathname: '/drill', params: { type } });
+  const completedLessons = useProgress((s) => s.completedLessons);
+  const openLesson = (id: string) => router.push({ pathname: '/lesson', params: { id } });
 
-  const chain: Array<{ label: string; skill: Skill; type: ExerciseType }> = [
-    { label: 'Valores', skill: 'valores', type: 'value-rapid' },
-    { label: 'Pares', skill: 'pares', type: 'cancel-pair' },
-    { label: 'Corrida', skill: 'ronda', type: 'count-round' },
-    { label: 'Mazo', skill: 'mazo', type: 'count-shoe' },
+  const antesChain = [
+    { label: 'Qué es', id: 'u0-l1-que-es-contar' },
+    { label: 'Cuándo', id: 'u0-l2-cuando-funciona' },
+  ];
+  let unlockedAntes = true;
+  const antesNodes: Node[] = antesChain.map((item) => {
+    const done = completedLessons.includes(item.id);
+    const node: Node = !unlockedAntes
+      ? locked(item.label)
+      : done
+        ? { label: item.label, state: 'done', lessonId: item.id }
+        : { label: item.label, state: 'current', lessonId: item.id };
+    if (!done) unlockedAntes = false;
+    return node;
+  });
+
+  const chain: Array<{ label: string; skill: Skill; lessonId: string }> = [
+    { label: 'Valores', skill: 'valores', lessonId: 'u1-l1-valores' },
+    { label: 'Pares', skill: 'pares', lessonId: 'u1-l2-pares-que-se-cancelan' },
+    { label: 'Corrida', skill: 'corrida', lessonId: 'u1-l3-cuenta-corrida' },
+    { label: 'Mazo', skill: 'mazo', lessonId: 'u1-l4-cuenta-el-mazo' },
   ];
   let unlocked = true;
   const nodes: Node[] = chain.map((item) => {
@@ -91,13 +123,15 @@ export default function CaminoScreen() {
     const node: Node = !unlocked
       ? locked(item.label)
       : done
-        ? { label: item.label, state: 'done' }
-        : { label: item.label, state: 'current', type: item.type };
+        ? { label: item.label, state: 'done', lessonId: item.lessonId }
+        : { label: item.label, state: 'current', lessonId: item.lessonId };
     if (!done) unlocked = false;
     return node;
   });
   const doneCount = nodes.filter((n) => n.state === 'done').length;
+  const antesDone = antesNodes.filter((n) => n.state === 'done').length;
   const SECTIONS: Section[] = [
+    { title: 'Antes de empezar', progress: `${antesDone} de 2`, nodes: antesNodes },
     { title: 'El conteo', progress: `${doneCount} de 4`, nodes },
     ...STATIC_SECTIONS,
   ];
@@ -112,9 +146,9 @@ export default function CaminoScreen() {
               <Text style={styles.sectionTitle}>{section.title}</Text>
               <Text style={styles.sectionProgress}>{section.progress}</Text>
             </View>
-            <View style={styles.row}>
+            <View style={[styles.row, section.nodes.length < 4 && styles.rowStart]}>
               {section.nodes.map((node) => (
-                <NodeTile key={node.label} node={node} onPlay={play} />
+                <NodeTile key={node.label} node={node} onOpen={openLesson} />
               ))}
             </View>
           </View>
@@ -133,6 +167,7 @@ const styles = StyleSheet.create({
   sectionTitle: { color: colors.cream, fontSize: 24, fontWeight: '800' },
   sectionProgress: { color: colors.muted, fontSize: 16 },
   row: { flexDirection: 'row', justifyContent: 'space-between' },
+  rowStart: { justifyContent: 'flex-start', gap: 14 },
   nodeWrap: { width: '23%', alignItems: 'center', gap: 8 },
   nodeInner: { height: 108, justifyContent: 'center' },
   nodeDone: {

@@ -1,0 +1,16 @@
+{
+  "id": "u1-l2-pares-que-se-cancelan",
+  "unitId": "u1-hilo",
+  "title": "Pares que se cancelan",
+  "skillIds": ["hilo.cancelacion"],
+  "theory": [
+    "Dos cartas se cancelan si una suma +1 y la otra resta −1: el par vale 0.",
+    "Hay cinco respuestas posibles: −2, −1, 0, +1 y +2."
+  ],
+  "theoryCards": 2,
+  "exercises": [
+    { "type": "value-rapid", "count": 5, "difficulty": 1 },
+    { "type": "cancel-pair", "count": 10, "difficulty": 1 }
+  ],
+  "masteryThreshold": 0.9
+}

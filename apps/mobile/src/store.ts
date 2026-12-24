@@ -21,13 +21,18 @@ interface ProgressState {
   mastery: Partial<Record<Skill, MasteryState>>;
   bests: Partial<Record<string, Best>>;
   shoeExact: boolean;
+  completedLessons: string[];
   load: () => Promise<void>;
   completeOnboarding: (goalXp: number) => void;
+  completeLesson: (id: string) => void;
   recordItem: (skill: Skill, correct: boolean, responseMs: number) => void;
-  finishDrill: (key: string, best: Best, perfect: boolean) => void;
+  finishDrill: (key: string, best: Best, perfect: boolean, lessonId?: string) => void;
 }
 
-type Persisted = Pick<ProgressState, 'onboarded' | 'goalXp' | 'xp' | 'daily' | 'mastery' | 'bests' | 'shoeExact'>;
+type Persisted = Pick<
+  ProgressState,
+  'onboarded' | 'goalXp' | 'xp' | 'daily' | 'mastery' | 'bests' | 'shoeExact' | 'completedLessons'
+>;
 
 function persist(state: ProgressState) {
   const data: Persisted = {
@@ -38,6 +43,7 @@ function persist(state: ProgressState) {
     mastery: state.mastery,
     bests: state.bests,
     shoeExact: state.shoeExact,
+    completedLessons: state.completedLessons,
   };
   // shortcut: escritura completa en cada cambio; suficiente para el volumen de una sesión de 3-5 min.
   Storage.set(KEY, JSON.stringify(data)).catch(() => undefined);
@@ -59,11 +65,15 @@ export const useProgress = create<ProgressState>((set, get) => ({
   mastery: {},
   bests: {},
   shoeExact: false,
+  completedLessons: [],
 
   load: async () => {
     try {
       const raw = await Storage.get(KEY);
-      if (raw) set(JSON.parse(raw) as Persisted);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<Persisted>;
+        set({ ...parsed, completedLessons: parsed.completedLessons ?? [] });
+      }
     } catch {
       // Sin datos persistidos todavía: se arranca con el estado inicial.
     }
@@ -72,6 +82,13 @@ export const useProgress = create<ProgressState>((set, get) => ({
 
   completeOnboarding: (goalXp) => {
     set({ onboarded: true, goalXp });
+    persist(get());
+  },
+
+  completeLesson: (id) => {
+    const state = get();
+    if (state.completedLessons.includes(id)) return;
+    set({ completedLessons: [...state.completedLessons, id] });
     persist(get());
   },
 
@@ -89,12 +106,16 @@ export const useProgress = create<ProgressState>((set, get) => ({
     persist(get());
   },
 
-  finishDrill: (key, best, perfect) => {
+  finishDrill: (key, best, perfect, lessonId) => {
     const state = get();
     const gained = perfect ? 5 : 0;
     const day = todayKey();
     set({
       bests: isBetter(key, best, state.bests[key]) ? { ...state.bests, [key]: best } : state.bests,
+      completedLessons:
+        lessonId && !state.completedLessons.includes(lessonId)
+          ? [...state.completedLessons, lessonId]
+          : state.completedLessons,
       shoeExact: state.shoeExact || (key === 'count-shoe' && perfect),
       xp: state.xp + gained,
       daily: gained ? { ...state.daily, [day]: (state.daily[day] ?? 0) + gained } : state.daily,

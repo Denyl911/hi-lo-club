@@ -1,0 +1,16 @@
+{
+  "id": "u1-l3-cuenta-corrida",
+  "unitId": "u1-hilo",
+  "title": "La cuenta corrida",
+  "skillIds": ["hilo.corrida"],
+  "theory": [
+    "La cuenta corrida suma cada carta en orden, sin detenerte: +1, 0 o −1 en cada una.",
+    "Al terminar un mazo equilibrado, la cuenta vuelve a 0."
+  ],
+  "theoryCards": 2,
+  "exercises": [
+    { "type": "count-sequence", "cards": 5, "speedMs": 1200, "difficulty": 1 },
+    { "type": "count-sequence", "cards": 8, "speedMs": 1000, "difficulty": 2 }
+  ],
+  "masteryThreshold": 0.9
+}
