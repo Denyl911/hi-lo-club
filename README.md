@@ -1,35 +1,42 @@
 # Conteo
 
 Juego móvil para aprender a contar cartas en blackjack: sesiones de 3–5 minutos,
-roadmap con dominio medido, repaso espaciado y una mesa simulada. App educativa,
-fichas ficticias, sin dinero real ni enlaces a casinos.
+roadmap con dominio medido y repaso espaciado (FSRS). App educativa, fichas
+ficticias, sin dinero real ni enlaces a casinos. La mesa simulada es Fase 2.
 
-Este repo es la **Fase 0**: monorepo, motor puro testeado y base de la app Expo.
+Este repo está en **Fase 1 (MVP en curso)**: monorepo, motor puro verificado
+contra fuentes publicadas (`BASES.md`) y app Expo con drills jugables.
 
 ## Estado
 
 - `packages/engine`: Hi-Lo, KO, Omega II y Wong Halves; zapato con semilla; cuenta
   verdadera con redondeo hacia abajo (floor); evaluación de manos; estrategia básica 4–8 mazos
-  (S17, con el caso 11 vs A para H17) y matriz de referencia interna de 6 mazos; acciones
-  permitidas y manos posteriores a dividir; generador determinista de drills de MVP;
-  maestría con decaimiento; rampa de apuestas; FSRS-6 vía `ts-fsrs`.
-- `packages/content`: primera lección en JSON validada con Zod.
+  (S17 y casos H17 de `BASES.md`) y matriz de referencia interna de 6 mazos; desviaciones
+  Illustrious 18 + Fab 4 (Hi-Lo); acciones permitidas y manos posteriores a dividir;
+  generador determinista de drills (incl. filtro por bloque de estrategia);
+  maestría con decaimiento; rampa de apuestas provisional; FSRS-6 vía `ts-fsrs`.
+- `packages/content`: 10 lecciones (Unidades 0, 1 y 2) en JSON con esquema estricto
+  (`z.strictObject`): teoría ≤15 palabras por tarjeta y skill + criterio de
+  maestría por ejercicio.
 - `apps/mobile`: Expo SDK 58, Expo Router con 4 pestañas (Hoy, Práctica, Guía, Perfil),
   componente `Card` dibujado con Views, tablas de estrategia en Guía y estilos
   NativeWind. UI según el rediseño «casino nocturno»: onboarding (edad y meta),
   Hoy con fieltro y nodos, Práctica, Camino, Sistemas, Guía con celdas de color
-  y Perfil con logros. Los drills (valor relámpago, cancela el par, ¿qué jugada?,
-  cuenta el mazo y cuenta la ronda) ya corren con el motor `generateExercises`,
-  con pantalla de error explicado y resultado. Persistencia mínima local
-  (expo-sqlite/kv-store vía zustand): onboarding y meta una sola vez, XP y
-  racha diarias, maestría por habilidad (`recordAttempt` del motor), récords
-  por drill y estado real en Hoy, Práctica, Camino y Perfil. Repaso SRS
-  real (`ts-fsrs`): cada jugada de estrategia crea/actualiza su tarjeta
-  (fallo = Again, lenta = Hard, normal = Good; base 3 s) y el modo Repaso
-  entrena solo las vencidas, con contador de pendientes en Práctica.
+  y Perfil con logros. Los drills (valor relámpago, cancela el par, cuenta
+  corrida, ¿qué jugada?, cuenta el mazo y cuenta la ronda) ya corren con el
+  motor `generateExercises`, con pantalla de error explicado y resultado.
+  Persistencia mínima local (expo-sqlite/kv-store vía zustand): onboarding y
+  meta una sola vez, XP y racha diarias, maestría por habilidad
+  (`recordAttempt` del motor), récords por drill y estado real en Hoy,
+  Práctica, Camino y Perfil. Repaso SRS real (`ts-fsrs`): cada jugada de
+  estrategia crea/actualiza su tarjeta (fallo = Again, lenta = Hard,
+  normal = Good; base 3 s) y el modo Repaso entrena solo las vencidas, con
+  contador de pendientes en Práctica. Recordatorio local diario a las 20:00
+  (permiso tras la primera lección; se cancela al cumplir la meta) y
+  telemetría opt-in con contadores locales (sesiones, drills, lecciones).
 
-Todavía no hay: SQLite/Drizzle (tablas y sync), notificaciones, backend,
-ligas ni monetización.
+Todavía no hay: SQLite/Drizzle (tablas relacionales), sync ni backend, mesa
+simulada (Fase 2), ligas ni monetización.
 
 ## Stack de UI
 
@@ -56,11 +63,13 @@ resuelva el runtime JSX de NativeWind en el monorepo.
 ## Verificado
 
 ```text
-engine:   64 tests pass, 2056 expectativas
-content:   3 tests pass
-typecheck: engine, content y app sin errores
-export:    expo export --platform web correcto, con rutas y CSS NativeWind en dist-web
-expo check: dependencias actualizadas (`expo install --check`)
+engine:    110 tests pass, 2315 expectativas
+content:    11 tests pass, 96 expectativas
+mobile:      5 tests pass (helpers de progreso, fuera de turbo)
+typecheck:   engine, content y app sin errores (tsc + @expo/agent-cli)
+export:      expo export --platform web correcto
+device:      development build y release probados en un Redmi Note 13
+             (splash e icono verificados en una compilación release)
 ```
 
 ## Estructura
@@ -71,9 +80,10 @@ blackjack-counting-game/
 │                         global.css, tailwind/babel/metro config, NativeWind
 ├─ packages/engine/        TS puro: cards, rng, counting, hand, strategy,
 │                         deviations, betting, mastery, srs + tests
-├─ packages/content/       Lecciones JSON y esquema Zod
+├─ packages/content/       Lecciones JSON (U0/U1/U2) y esquema Zod estricto
 ├─ package.json            Bun workspaces + Turborepo
 ├─ turbo.json
+├─ BASES.md                 Bases verificadas + auditoría del código contra ellas
 └─ DESIGN.md
 ```
 
@@ -81,11 +91,11 @@ blackjack-counting-game/
 
 ```bash
 bun install
-bun run engine:test      # motor
-bun run engine:typecheck # motor
-cd apps/mobile && bun run typecheck
+bun run test             # engine + content (turbo)
+bun run typecheck        # los 3 paquetes
+cd apps/mobile && bun start                       # Expo Go / metro
+cd apps/mobile && bunx expo start --dev-client    # con el development build
 cd apps/mobile && bun run export:web
-cd apps/mobile && bun start
 ```
 
 ## Notas de diseño ya corregidas en código
@@ -108,8 +118,8 @@ cd apps/mobile && bun start
 ## Límites conocidos
 
 - La estrategia no recalcula la tabla por número de mazos; está pensada para
-  4–8 mazos y el MVP usa 6. La validación celda a celda contra una fuente
-  documentada todavía falta.
+  4–8 mazos y el MVP usa 6. Sus celdas S17 están contrastadas con Wizard of
+  Odds (`BASES.md` §2); falta la matriz por combinación de reglas.
 - `deviation` implementa Illustrious 18 + Fab 4 solo para Hi-Lo (con TC por
   floor); para KO, Omega II y Wong Halves lanza `UnsupportedSystemError` hasta
   verificar sus índices (`BASES.md` §4 y §7).
@@ -119,8 +129,9 @@ cd apps/mobile && bun start
   falta la matriz completa por combinación de reglas.
 - No hay base de datos relacional ni sync: el progreso persiste en local
   (kv-store) y no sale del dispositivo; la telemetría es opt-in y local por ahora.
-- El recordatorio diario (20:00) está implementado y su entrega con el
-  ahorro de batería del Redmi pendiente de comprobar una noche completa.
+- El recordatorio diario (20:00) está programado y verificado en el sistema
+  (`dumpsys alarm`); su entrega real con el ahorro de batería del Redmi
+  (MIUI puede diferir la alarma hasta ~1 h) sigue pendiente de una noche completa.
 
 ## Publicación: prueba cerrada (pendiente de cuentas)
 
@@ -134,8 +145,13 @@ Perfiles en `apps/mobile/eas.json` (`development`, `preview` APK interno,
 3. Evaluar los criterios de salida del MVP (`DESIGN.md` §11) con esos testers:
    8/12 completan la Unidad 1 sin ayuda; ≥5 con racha de 3 días; mazo exacto
    en ≤60 s tras la Unidad 1; ningún error conocido de conteo/estrategia.
-4. Nombre, icono y política de edad definitivos antes de la pública.
+4. Nombre y política de edad definitivos antes de la pública (icono y splash
+   ya están definidos y verificados en release).
 
 ## Decisión abierta
 
-Nombre y mascota siguen abiertos. “Conteo” es el nombre temporal del repo/app.
+El nombre sigue abierto. “Conteo” es el nombre temporal del repo/app.
+
+## Licencia
+
+MIT — ver [`LICENSE`](LICENSE).
