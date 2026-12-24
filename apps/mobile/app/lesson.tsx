@@ -47,6 +47,9 @@ export default function LessonScreen() {
       params: {
         type: exercise.type,
         lesson: lesson.id,
+        skill: exercise.skillId,
+        acc: String(exercise.mastery.accuracy),
+        ...(exercise.mastery.medianMs ? { med: String(exercise.mastery.medianMs) } : {}),
         ...(exercise.type === 'count-sequence' ? { len: String(exercise.cards) } : {}),
       },
     });

@@ -2,15 +2,26 @@
   "id": "u1-l3-cuenta-corrida",
   "unitId": "u1-hilo",
   "title": "La cuenta corrida",
-  "skillIds": ["hilo.corrida"],
   "theory": [
-    "La cuenta corrida suma cada carta en orden, sin detenerte: +1, 0 o −1 en cada una.",
-    "Al terminar un mazo equilibrado, la cuenta vuelve a 0."
+    "Suma cada carta en orden: +1, 0 o −1, sin detenerte.",
+    "Con Hi-Lo, al acabar el mazo la cuenta vuelve a 0."
   ],
-  "theoryCards": 2,
   "exercises": [
-    { "type": "count-sequence", "cards": 5, "speedMs": 1200, "difficulty": 1 },
-    { "type": "count-sequence", "cards": 8, "speedMs": 1000, "difficulty": 2 }
-  ],
-  "masteryThreshold": 0.9
+    {
+      "type": "count-sequence",
+      "cards": 5,
+      "speedMs": 1200,
+      "difficulty": 1,
+      "skillId": "hilo.corrida",
+      "mastery": { "accuracy": 0.9, "window": 10, "medianMs": 1000, "streak": 5 }
+    },
+    {
+      "type": "count-sequence",
+      "cards": 8,
+      "speedMs": 1000,
+      "difficulty": 2,
+      "skillId": "hilo.corrida",
+      "mastery": { "accuracy": 0.9, "window": 10, "medianMs": 1000, "streak": 5 }
+    }
+  ]
 }

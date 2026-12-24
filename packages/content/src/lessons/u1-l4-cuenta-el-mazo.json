@@ -2,14 +2,18 @@
   "id": "u1-l4-cuenta-el-mazo",
   "unitId": "u1-hilo",
   "title": "Cuenta el mazo (y la carta que falta)",
-  "skillIds": ["hilo.mazo"],
   "theory": [
-    "Cuenta el mazo entero: la última carta está oculta y su valor es justo lo contrario de tu cuenta.",
-    "Meta: un mazo exacto en menos de 60 s; después, en menos de 40 s."
+    "Cuenta el mazo entero: la oculta vale justo lo contrario de tu cuenta.",
+    "Meta: mazo exacto en menos de 60 segundos; después, en 40."
   ],
-  "theoryCards": 2,
   "exercises": [
-    { "type": "count-shoe", "decks": 1, "difficulty": 1 }
-  ],
-  "masteryThreshold": 0.9
+    {
+      "type": "count-shoe",
+      "decks": 1,
+      "timeLimitSec": 60,
+      "difficulty": 1,
+      "skillId": "hilo.mazo",
+      "mastery": { "accuracy": 1, "window": 3, "medianMs": 40000, "streak": 3 }
+    }
+  ]
 }

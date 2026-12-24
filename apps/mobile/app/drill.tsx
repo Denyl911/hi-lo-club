@@ -130,12 +130,17 @@ function useTimer(startedAt: React.RefObject<number>) {
 }
 
 /** Valor relámpago y cancela el par: misma pantalla, 1 o 2 cartas. */
-function PairDrill({ seed, pair, lessonId }: { seed: number; pair: boolean; lessonId?: string }) {
+type LessonProps = {
+  skillOverride?: Skill;
+  lessonIdFor?: (correct: number, total: number, avgMs: number) => string | undefined;
+};
+
+function PairDrill({ seed, pair, skillOverride, lessonIdFor }: { seed: number; pair: boolean } & LessonProps) {
   const router = useRouter();
   const recordItem = useProgress((s) => s.recordItem);
   const finishDrill = useProgress((s) => s.finishDrill);
   const finishedRef = useRef(false);
-  const skill: Skill = pair ? 'pares' : 'valores';
+  const skill: Skill = skillOverride ?? (pair ? 'pares' : 'valores');
   const startedAt = useRef(Date.now());
   const { elapsed, reset } = useTimer(startedAt);
   const [exercises] = useState(() =>
@@ -151,7 +156,7 @@ function PairDrill({ seed, pair, lessonId }: { seed: number; pair: boolean; less
     if (!done || finishedRef.current) return;
     finishedRef.current = true;
     const avgMs = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
-    finishDrill(pair ? 'cancel-pair' : 'value-rapid', { correct, total: exercises.length, avgMs }, correct === exercises.length, lessonId);
+    finishDrill(pair ? 'cancel-pair' : 'value-rapid', { correct, total: exercises.length, avgMs }, correct === exercises.length, lessonIdFor?.(correct, exercises.length, avgMs));
   }, [done]);
 
   const ex = exercises[index] as CancelPairExercise | ValueRapidExercise;
@@ -238,7 +243,7 @@ function PairDrill({ seed, pair, lessonId }: { seed: number; pair: boolean; less
   );
 }
 
-function StrategyDrill({ seed, lessonId }: { seed: number; lessonId?: string }) {
+function StrategyDrill({ seed, skillOverride, lessonIdFor }: { seed: number } & LessonProps) {
   const router = useRouter();
   const recordItem = useProgress((s) => s.recordItem);
   const finishDrill = useProgress((s) => s.finishDrill);
@@ -256,7 +261,7 @@ function StrategyDrill({ seed, lessonId }: { seed: number; lessonId?: string }) 
     if (!done || finishedRef.current) return;
     finishedRef.current = true;
     const avgMs = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
-    finishDrill('strategy', { correct, total: exercises.length, avgMs }, correct === exercises.length, lessonId);
+    finishDrill('strategy', { correct, total: exercises.length, avgMs }, correct === exercises.length, lessonIdFor?.(correct, exercises.length, avgMs));
   }, [done]);
 
   const ex = exercises[index] as StrategyExercise;
@@ -272,7 +277,7 @@ function StrategyDrill({ seed, lessonId }: { seed: number; lessonId?: string }) 
   const answer = (action: Action) => {
     const ms = elapsed();
     setTimes((t) => [...t, ms]);
-    recordItem('estrategia', action === ex.answer, ms);
+    recordItem(skillOverride ?? 'estrategia', action === ex.answer, ms);
     if (action === ex.answer) {
       setCorrect((c) => c + 1);
       advance();
@@ -347,7 +352,7 @@ function StrategyDrill({ seed, lessonId }: { seed: number; lessonId?: string }) 
 }
 
 /** Cuenta corrida: una secuencia visible y la cuenta final con el selector. */
-function SequenceDrill({ seed, len = 5, lessonId }: { seed: number; len?: number; lessonId?: string }) {
+function SequenceDrill({ seed, len = 5, skillOverride, lessonIdFor }: { seed: number; len?: number } & LessonProps) {
   const router = useRouter();
   const recordItem = useProgress((s) => s.recordItem);
   const finishDrill = useProgress((s) => s.finishDrill);
@@ -368,7 +373,7 @@ function SequenceDrill({ seed, len = 5, lessonId }: { seed: number; len?: number
     if (!done || finishedRef.current) return;
     finishedRef.current = true;
     const avgMs = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
-    finishDrill('count-sequence', { correct, total: exercises.length, avgMs }, correct === exercises.length, lessonId);
+    finishDrill('count-sequence', { correct, total: exercises.length, avgMs }, correct === exercises.length, lessonIdFor?.(correct, exercises.length, avgMs));
   }, [done]);
 
   const ex = exercises[index] as CountSequenceExercise;
@@ -422,7 +427,7 @@ function SequenceDrill({ seed, len = 5, lessonId }: { seed: number; len?: number
               const ms = elapsed();
               setTimes((t) => [...t, ms]);
               const ok = guess === ex.answer;
-              recordItem('corrida', ok, ms);
+              recordItem(skillOverride ?? 'corrida', ok, ms);
               if (ok) {
                 setCorrect((c) => c + 1);
                 advance();
@@ -437,7 +442,7 @@ function SequenceDrill({ seed, len = 5, lessonId }: { seed: number; len?: number
   );
 }
 
-function ShoeDrill({ seed, lessonId }: { seed: number; lessonId?: string }) {
+function ShoeDrill({ seed, skillOverride, lessonIdFor }: { seed: number } & LessonProps) {
   const router = useRouter();
   const recordItem = useProgress((s) => s.recordItem);
   const finishDrill = useProgress((s) => s.finishDrill);
@@ -487,8 +492,8 @@ function ShoeDrill({ seed, lessonId }: { seed: number; lessonId?: string }) {
           label="Comprobar"
           onPress={() => {
             const ok = guess === ex.answer;
-            recordItem('mazo', ok, seconds * 1000);
-            finishDrill('count-shoe', { correct: ok ? 1 : 0, total: 1, avgMs: seconds * 1000, seconds }, ok, lessonId);
+            recordItem(skillOverride ?? 'mazo', ok, seconds * 1000);
+            finishDrill('count-shoe', { correct: ok ? 1 : 0, total: 1, avgMs: seconds * 1000, seconds }, ok, lessonIdFor?.(ok ? 1 : 0, 1, seconds * 1000));
             setPhase('done');
           }}
         />
@@ -515,7 +520,7 @@ function ShoeDrill({ seed, lessonId }: { seed: number; lessonId?: string }) {
   );
 }
 
-function RoundDrill({ seed, lessonId }: { seed: number; lessonId?: string }) {
+function RoundDrill({ seed, skillOverride, lessonIdFor }: { seed: number } & LessonProps) {
   const router = useRouter();
   const recordItem = useProgress((s) => s.recordItem);
   const finishDrill = useProgress((s) => s.finishDrill);
@@ -533,7 +538,7 @@ function RoundDrill({ seed, lessonId }: { seed: number; lessonId?: string }) {
     if (phase !== 'done' || finishedRef.current) return;
     finishedRef.current = true;
     const avgMs = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
-    finishDrill('count-round', { correct, total: exercises.length, avgMs }, correct === exercises.length, lessonId);
+    finishDrill('count-round', { correct, total: exercises.length, avgMs }, correct === exercises.length, lessonIdFor?.(correct, exercises.length, avgMs));
   }, [phase]);
 
   const ex = exercises[index] as CountRoundExercise;
@@ -609,7 +614,7 @@ function RoundDrill({ seed, lessonId }: { seed: number; lessonId?: string }) {
             onPress={() => {
               const ms = elapsed();
               setTimes((t) => [...t, ms]);
-              recordItem('ronda', guess === ex.answerAfterUp, ms);
+              recordItem(skillOverride ?? 'ronda', guess === ex.answerAfterUp, ms);
               if (guess === ex.answerAfterUp) setCorrect((c) => c + 1);
               setPhase('reveal');
             }}
@@ -630,26 +635,51 @@ function RoundDrill({ seed, lessonId }: { seed: number; lessonId?: string }) {
   );
 }
 
+const CONTENT_SKILLS: Record<string, Skill> = {
+  'hilo.valores': 'valores',
+  'hilo.cancelacion': 'pares',
+  'hilo.corrida': 'corrida',
+  'hilo.mazo': 'mazo',
+};
+
 export default function DrillScreen() {
-  const { type, lesson, len } = useLocalSearchParams<{ type?: string; lesson?: string; len?: string }>();
+  const { type, lesson, len, skill: skillParam, acc, med } = useLocalSearchParams<{
+    type?: string;
+    lesson?: string;
+    len?: string;
+    skill?: string;
+    acc?: string;
+    med?: string;
+  }>();
   const [seed] = useState(() => Math.floor(Math.random() * 1_000_000_000));
   const resolved: ExerciseType = TYPES.includes(type as ExerciseType) ? (type as ExerciseType) : 'cancel-pair';
-  const lessonId = lesson || undefined;
   const sequenceLength = len ? Math.min(12, Math.max(2, Number(len) || 5)) : 5;
+  const skillOverride = skillParam ? CONTENT_SKILLS[skillParam] : undefined;
+  const minAcc = acc ? Number(acc) : undefined;
+  const maxMedianMs = med ? Number(med) : undefined;
+  // La lección solo se completa si la sesión cumple el criterio del ejercicio.
+  const lessonIdFor: LessonProps['lessonIdFor'] = lesson
+    ? (correct, total, avgMs) => {
+        const accOk = minAcc === undefined || total === 0 || correct / total >= minAcc;
+        const medOk = maxMedianMs === undefined || avgMs <= maxMedianMs;
+        return accOk && medOk ? lesson : undefined;
+      }
+    : undefined;
+  const lessonProps = { skillOverride, lessonIdFor };
 
   switch (resolved) {
     case 'value-rapid':
-      return <PairDrill seed={seed} pair={false} lessonId={lessonId} />;
+      return <PairDrill seed={seed} pair={false} {...lessonProps} />;
     case 'strategy':
-      return <StrategyDrill seed={seed} lessonId={lessonId} />;
+      return <StrategyDrill seed={seed} {...lessonProps} />;
     case 'count-shoe':
-      return <ShoeDrill seed={seed} lessonId={lessonId} />;
+      return <ShoeDrill seed={seed} {...lessonProps} />;
     case 'count-round':
-      return <RoundDrill seed={seed} lessonId={lessonId} />;
+      return <RoundDrill seed={seed} {...lessonProps} />;
     case 'count-sequence':
-      return <SequenceDrill seed={seed} len={sequenceLength} lessonId={lessonId} />;
+      return <SequenceDrill seed={seed} len={sequenceLength} {...lessonProps} />;
     default:
-      return <PairDrill seed={seed} pair lessonId={lessonId} />;
+      return <PairDrill seed={seed} pair {...lessonProps} />;
   }
 }
 

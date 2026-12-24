@@ -2,25 +2,17 @@
   "id": "u1-l1-valores",
   "unitId": "u1-hilo",
   "title": "Valores de carta",
-  "skillIds": [
-    "hilo.valores"
-  ],
   "theory": [
-    "Del 2 al 6 valen +1: son cartas pequeñas y dejan más cartas altas en el mazo.",
-    "7, 8 y 9 valen 0. El 10, la J, la Q, la K y el A valen −1."
+    "Del 2 al 6 valen +1: quedan más cartas altas en el mazo.",
+    "7, 8 y 9 valen 0. Del 10 al A, −1."
   ],
-  "theoryCards": 2,
   "exercises": [
     {
       "type": "value-rapid",
       "count": 12,
-      "difficulty": 1
-    },
-    {
-      "type": "cancel-pair",
-      "count": 8,
-      "difficulty": 1
+      "difficulty": 1,
+      "skillId": "hilo.valores",
+      "mastery": { "accuracy": 0.95, "window": 40, "medianMs": 1200 }
     }
-  ],
-  "masteryThreshold": 0.95
+  ]
 }

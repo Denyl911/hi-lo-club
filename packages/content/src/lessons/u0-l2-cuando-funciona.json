@@ -2,13 +2,10 @@
   "id": "u0-l2-cuando-funciona",
   "unitId": "u0-antes-de-empezar",
   "title": "Cuándo funciona (y cuándo no)",
-  "skillIds": ["intro.condiciones"],
   "theory": [
-    "Con buena penetración (75 % cortado) y apuestas variables, la ventaja ronda el 0,5–1,5 %, con mucha varianza.",
-    "Con barajadora continua o blackjack online con generador aleatorio, contar no sirve: la baraja no se agota.",
-    "El pago 6:5 come la ventaja frente al 3:2. Te pueden echar de la mesa, y en Nevada usar dispositivos es delito."
+    "Estrategia básica, apuestas variables y 75 % de penetración: ventaja del 0,5–1,5 %, muy variable.",
+    "Barajadora continua u online con generador aleatorio: contar no sirve, la baraja no se agota.",
+    "6:5 paga menos que 3:2. Te pueden echar; en Nevada, dispositivos prohibidos en mesa."
   ],
-  "theoryCards": 3,
-  "exercises": [],
-  "masteryThreshold": 0
+  "exercises": []
 }
