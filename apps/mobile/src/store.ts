@@ -8,7 +8,7 @@ import {
   reviewSrsCard,
   type MasteryState,
 } from '@bcg/engine';
-import { todayKey, type Skill } from './progress';
+import { dueSrsKeys, todayKey, type Skill } from './progress';
 
 const KEY = 'bcg-progress-v1';
 
@@ -48,6 +48,12 @@ export function serializeSrsCard(card: SrsCard): StoredSrsCard {
   return JSON.parse(JSON.stringify(card)) as StoredSrsCard;
 }
 
+export interface TelemetryCounters {
+  sessions: number;
+  drillsFinished: number;
+  lessonsCompleted: number;
+}
+
 interface ProgressState {
   loaded: boolean;
   onboarded: boolean;
@@ -59,11 +65,14 @@ interface ProgressState {
   shoeExact: boolean;
   completedLessons: string[];
   srsCards: Record<string, StoredSrsCard>;
+  telemetryOptIn: boolean;
+  telemetry: TelemetryCounters;
   load: () => Promise<void>;
   completeOnboarding: (goalXp: number) => void;
   completeLesson: (id: string) => void;
   recordItem: (skill: Skill, correct: boolean, responseMs: number) => void;
   recordSrsReview: (key: string, correct: boolean, responseMs: number) => void;
+  setTelemetryOptIn: (value: boolean) => void;
   finishDrill: (key: string, best: Best, perfect: boolean, lessonId?: string) => void;
 }
 
@@ -78,7 +87,28 @@ type Persisted = Pick<
   | 'shoeExact'
   | 'completedLessons'
   | 'srsCards'
+  | 'telemetryOptIn'
+  | 'telemetry'
 >;
+
+function reminderState(state: ProgressState) {
+  return {
+    goalMetToday: (state.daily[todayKey()] ?? 0) >= state.goalXp,
+    hasDueCards: dueSrsKeys(state.srsCards).length > 0,
+  };
+}
+
+function syncReminderNow(state: ProgressState) {
+  void import('./notifications')
+    .then((m) => m.syncDailyReminder(reminderState(state)))
+    .catch(() => undefined);
+}
+
+function requestReminderNow(state: ProgressState) {
+  void import('./notifications')
+    .then((m) => m.requestPermissionAndSync(reminderState(state)))
+    .catch(() => undefined);
+}
 
 function persist(state: ProgressState) {
   const data: Persisted = {
@@ -91,6 +121,8 @@ function persist(state: ProgressState) {
     shoeExact: state.shoeExact,
     completedLessons: state.completedLessons,
     srsCards: state.srsCards,
+    telemetryOptIn: state.telemetryOptIn,
+    telemetry: state.telemetry,
   };
   // shortcut: escritura completa en cada cambio; suficiente para el volumen de una sesión de 3-5 min.
   Storage.set(KEY, JSON.stringify(data)).catch(() => undefined);
@@ -114,6 +146,8 @@ export const useProgress = create<ProgressState>((set, get) => ({
   shoeExact: false,
   completedLessons: [],
   srsCards: {},
+  telemetryOptIn: false,
+  telemetry: { sessions: 0, drillsFinished: 0, lessonsCompleted: 0 },
 
   load: async () => {
     try {
@@ -124,24 +158,50 @@ export const useProgress = create<ProgressState>((set, get) => ({
           ...parsed,
           completedLessons: parsed.completedLessons ?? [],
           srsCards: parsed.srsCards ?? {},
+          telemetryOptIn: parsed.telemetryOptIn ?? false,
+          telemetry: {
+            sessions: 0,
+            drillsFinished: 0,
+            lessonsCompleted: 0,
+            ...(parsed.telemetry ?? {}),
+          },
         });
       }
     } catch {
       // Sin datos persistidos todavía: se arranca con el estado inicial.
     }
+    if (get().telemetryOptIn) {
+      set({ telemetry: { ...get().telemetry, sessions: get().telemetry.sessions + 1 } });
+      persist(get());
+    }
     set({ loaded: true });
+    if (get().onboarded) syncReminderNow(get());
   },
 
   completeOnboarding: (goalXp) => {
     set({ onboarded: true, goalXp });
+    persist(get());
+    syncReminderNow(get());
+  },
+
+  setTelemetryOptIn: (value) => {
+    set({ telemetryOptIn: value });
     persist(get());
   },
 
   completeLesson: (id) => {
     const state = get();
     if (state.completedLessons.includes(id)) return;
-    set({ completedLessons: [...state.completedLessons, id] });
+    const firstCompletion = state.completedLessons.length === 0;
+    set({
+      completedLessons: [...state.completedLessons, id],
+      telemetry: state.telemetryOptIn
+        ? { ...state.telemetry, lessonsCompleted: state.telemetry.lessonsCompleted + 1 }
+        : state.telemetry,
+    });
     persist(get());
+    // Permiso del recordatorio: solo tras completar la primera lección (DESIGN.md §9).
+    if (firstCompletion) requestReminderNow(get());
   },
 
   recordItem: (skill, correct, responseMs) => {
@@ -156,6 +216,11 @@ export const useProgress = create<ProgressState>((set, get) => ({
       daily: { ...state.daily, [day]: (state.daily[day] ?? 0) + gained },
     });
     persist(get());
+    const crossedGoal =
+      gained > 0 &&
+      (state.daily[day] ?? 0) < state.goalXp &&
+      (state.daily[day] ?? 0) + gained >= state.goalXp;
+    if (crossedGoal) syncReminderNow(get());
   },
 
   recordSrsReview: (key, correct, responseMs) => {
@@ -181,16 +246,30 @@ export const useProgress = create<ProgressState>((set, get) => ({
     const state = get();
     const gained = perfect ? 5 : 0;
     const day = todayKey();
+    const firstCompletion =
+      !!lessonId &&
+      state.completedLessons.length === 0 &&
+      !state.completedLessons.includes(lessonId);
+    const lessonCompletedNow =
+      !!lessonId && !state.completedLessons.includes(lessonId);
     set({
       bests: isBetter(key, best, state.bests[key]) ? { ...state.bests, [key]: best } : state.bests,
-      completedLessons:
-        lessonId && !state.completedLessons.includes(lessonId)
-          ? [...state.completedLessons, lessonId]
-          : state.completedLessons,
+      telemetry: state.telemetryOptIn
+        ? {
+            ...state.telemetry,
+            drillsFinished: state.telemetry.drillsFinished + 1,
+            lessonsCompleted: state.telemetry.lessonsCompleted + (lessonCompletedNow ? 1 : 0),
+          }
+        : state.telemetry,
+      completedLessons: lessonCompletedNow
+        ? [...state.completedLessons, lessonId!]
+        : state.completedLessons,
       shoeExact: state.shoeExact || (key === 'count-shoe' && perfect),
       xp: state.xp + gained,
       daily: gained ? { ...state.daily, [day]: (state.daily[day] ?? 0) + gained } : state.daily,
     });
     persist(get());
+    if (firstCompletion) requestReminderNow(get());
+    else syncReminderNow(get());
   },
 }));

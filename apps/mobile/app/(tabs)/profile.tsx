@@ -1,4 +1,4 @@
-import { Pressable, Text, View, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, Switch, Text, View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CardBack } from '../../src/components/Card';
 import { useProgress } from '../../src/store';
@@ -40,6 +40,9 @@ export default function ProfileScreen() {
   const bests = useProgress((s) => s.bests);
   const mastery = useProgress((s) => s.mastery);
   const shoeExact = useProgress((s) => s.shoeExact);
+  const telemetryOptIn = useProgress((s) => s.telemetryOptIn);
+  const telemetry = useProgress((s) => s.telemetry);
+  const setTelemetryOptIn = useProgress((s) => s.setTelemetryOptIn);
 
   const { level, into, faltan } = levelInfo(xp);
   const streak = streakDays(daily, goalXp);
@@ -56,7 +59,7 @@ export default function ProfileScreen() {
   const achieved = ACHIEVEMENTS.filter((a) => a.done).length;
 
   return (
-    <View style={styles.screen}>
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.screen} showsVerticalScrollIndicator={false}>
       <Text style={styles.title}>{LEVEL_NAMES[level - 1] ?? `Nivel ${level}`}</Text>
       <View style={styles.track}>
         <View style={[styles.fill, { width: `${into}%` }]} />
@@ -93,12 +96,35 @@ export default function ProfileScreen() {
         <Text style={styles.systemLabel}>Sistema de conteo</Text>
         <Text style={styles.systemValue}>Hi-Lo</Text>
       </Pressable>
-    </View>
+
+      <Text style={styles.section}>Privacidad</Text>
+      <View style={styles.privacyRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.systemLabel}>Compartir métricas anónimas</Text>
+          <Text style={styles.privacyNote}>
+            Solo contadores locales (sesiones, drills, lecciones). No salen del dispositivo todavía.
+          </Text>
+          {telemetryOptIn && (
+            <Text style={styles.privacyNote}>
+              {telemetry.sessions} sesiones · {telemetry.drillsFinished} drills · {telemetry.lessonsCompleted} lecciones
+            </Text>
+          )}
+        </View>
+        <Switch
+          value={telemetryOptIn}
+          onValueChange={setTelemetryOptIn}
+          accessibilityLabel="Compartir métricas anónimas"
+          trackColor={{ false: colors.nightRaised, true: colors.gold }}
+          thumbColor={colors.cream}
+        />
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.night, padding: 20, paddingTop: 56, gap: 14 },
+  scroll: { flex: 1, backgroundColor: colors.night },
+  screen: { padding: 20, paddingTop: 56, paddingBottom: 40, gap: 14 },
   title: { color: colors.cream, fontSize: 34, fontWeight: '800' },
   track: { height: 12, borderRadius: 999, backgroundColor: colors.nightRaised, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 999, backgroundColor: colors.gold },
@@ -146,4 +172,14 @@ const styles = StyleSheet.create({
   },
   systemLabel: { color: colors.cream, fontSize: 18 },
   systemValue: { color: colors.gold, fontSize: 18, fontWeight: '800' },
+  privacyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    backgroundColor: colors.nightRaised,
+    borderRadius: 20,
+    paddingHorizontal: 20,
+    paddingVertical: 18,
+  },
+  privacyNote: { color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 6 },
 });

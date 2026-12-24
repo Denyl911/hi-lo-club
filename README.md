@@ -117,7 +117,24 @@ cd apps/mobile && bun start
   rendición, H17 y sin DAS tienen tests propios, pero no una matriz por combinación.
   Las celdas de la Guía se contrastaron con Wizard of Odds (ver `BASES.md` §2);
   falta la matriz completa por combinación de reglas.
-- No hay base de datos ni sync: el progreso todavía no se persiste.
+- No hay base de datos relacional ni sync: el progreso persiste en local
+  (kv-store) y no sale del dispositivo; la telemetría es opt-in y local por ahora.
+- El recordatorio diario (20:00) está implementado y su entrega con el
+  ahorro de batería del Redmi pendiente de comprobar una noche completa.
+
+## Publicación: prueba cerrada (pendiente de cuentas)
+
+Perfiles en `apps/mobile/eas.json` (`development`, `preview` APK interno,
+`production` AAB). Sin credenciales todavía; al enrolar la cuenta:
+
+1. `bunx eas-cli login` + `eas build --profile production --platform android`
+   (o build local firmado) y subida del AAB a Google Play Console.
+2. Pista de prueba cerrada: reclutar 12–20 testers. Para cuentas nuevas de
+   desarrollador, Google exige 12 testers durante 14 días antes de producción.
+3. Evaluar los criterios de salida del MVP (`DESIGN.md` §11) con esos testers:
+   8/12 completan la Unidad 1 sin ayuda; ≥5 con racha de 3 días; mazo exacto
+   en ≤60 s tras la Unidad 1; ningún error conocido de conteo/estrategia.
+4. Nombre, icono y política de edad definitivos antes de la pública.
 
 ## Decisión abierta
 
