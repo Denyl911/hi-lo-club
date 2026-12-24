@@ -1,0 +1,116 @@
+# Conteo
+
+Juego móvil para aprender a contar cartas en blackjack: sesiones de 3–5 minutos,
+roadmap con dominio medido, repaso espaciado y una mesa simulada. App educativa,
+fichas ficticias, sin dinero real ni enlaces a casinos.
+
+Este repo es la **Fase 0**: monorepo, motor puro testeado y base de la app Expo.
+
+## Estado
+
+- `packages/engine`: Hi-Lo, KO, Omega II y Wong Halves; zapato con semilla; cuenta
+  verdadera con redondeo hacia abajo (floor); evaluación de manos; estrategia básica 4–8 mazos
+  (S17, con el caso 11 vs A para H17) y matriz de referencia interna de 6 mazos; acciones
+  permitidas y manos posteriores a dividir; generador determinista de drills de MVP;
+  maestría con decaimiento; rampa de apuestas; FSRS-6 vía `ts-fsrs`.
+- `packages/content`: primera lección en JSON validada con Zod.
+- `apps/mobile`: Expo SDK 58, Expo Router con 4 pestañas (Hoy, Práctica, Guía, Perfil),
+  componente `Card` dibujado con Views, tablas de estrategia en Guía y estilos
+  NativeWind. UI según el rediseño «casino nocturno»: onboarding (edad y meta),
+  Hoy con fieltro y nodos, Práctica, Camino, Sistemas, Guía con celdas de color
+  y Perfil con logros. Los drills (valor relámpago, cancela el par, ¿qué jugada?,
+  cuenta el mazo y cuenta la ronda) ya corren con el motor `generateExercises`,
+  con pantalla de error explicado y resultado; sin persistencia todavía.
+
+Todavía no hay: SQLite/Drizzle, sesiones/XP persistentes, notificaciones,
+backend, ligas ni monetización.
+
+## Stack de UI
+
+Se evaluó NativeWind, React Native Reusables, Expo UI y Tamagui. La elección es
+**NativeWind 4.2.7** con Tailwind CSS 3.4 y React Native Reanimated 4.7.1
+(+ Worklets 0.13.3, Safe Area Context 5.11.1 y `react-native-css-interop` 0.2.7):
+encaja con el stack ya usado, añade utilidades Tailwind sin imponer un sistema de
+componentes ni un lenguaje de estilos propio, y el diseño de mesa/cartas sigue
+siendo código propio.
+
+- **React Native Reusables**: útil como fuente de primitivas copiadas, pero depende
+  de NativeWind y su CLI está poco activo; no instala una capa nueva.
+- **Expo UI**: primitivas nativas (SwiftUI/Compose) para ajustes, pickers y sheets;
+  no sustituye las cartas ni la interfaz temática del juego.
+- **Tamagui**: potente y excelente para design systems/universo web+nativo, pero
+  añade compilador, configuración y un sistema de estilos propio; es complejidad
+  extra para una app móvil-first con animaciones Reanimated propias.
+
+Integrado: `global.css`, `tailwind.config.js`, `babel.config.js`,
+`metro.config.js`, `nativewind-env.d.ts` y `src/components/ui/Button.tsx` usado en
+Hoy. Se añadió `react-native-css-interop` como dependencia directa para que Metro
+resuelva el runtime JSX de NativeWind en el monorepo.
+
+## Verificado
+
+```text
+engine:   64 tests pass, 2056 expectativas
+content:   3 tests pass
+typecheck: engine, content y app sin errores
+export:    expo export --platform web correcto, con rutas y CSS NativeWind en dist-web
+expo check: dependencias actualizadas (`expo install --check`)
+```
+
+## Estructura
+
+```text
+blackjack-counting-game/
+├─ apps/mobile/            Expo Router: app/(tabs), src/components, src/theme,
+│                         global.css, tailwind/babel/metro config, NativeWind
+├─ packages/engine/        TS puro: cards, rng, counting, hand, strategy,
+│                         deviations, betting, mastery, srs + tests
+├─ packages/content/       Lecciones JSON y esquema Zod
+├─ package.json            Bun workspaces + Turborepo
+├─ turbo.json
+└─ DESIGN.md
+```
+
+## Comandos
+
+```bash
+bun install
+bun run engine:test      # motor
+bun run engine:typecheck # motor
+cd apps/mobile && bun run typecheck
+cd apps/mobile && bun run export:web
+cd apps/mobile && bun start
+```
+
+## Notas de diseño ya corregidas en código
+
+- El zapato KO completo de 6 mazos termina en +4: la cuenta inicial es
+  `4 - 4*decks` (−20) y el neto por mazo es +4 (el 7 cuenta +1). Verificado
+  contra `BASES.md` §1 (auditoría 2026-12-24); antes el 7 valía 0 y el test
+  asertaba el resultado incorrecto.
+- Sin corazones ni energía; la racha es una sola regla (meta diaria).
+- FSRS-6 con calificación automática (fallo = Again, lento = Hard, normal = Good).
+- Sin cofres ni recompensas aleatorias.
+- La cuenta verdadera redondea hacia abajo (floor, `BASES.md` §3);
+  `decksRemaining <= 0` lanza `RangeError`.
+- NativeWind 4.2.7 es la versión estable documentada para SDK 57; aquí se valida
+  con SDK 58 por typecheck y export web. El build Android/iOS con development
+  build aún no se ha probado en el Redmi.
+
+## Límites conocidos
+
+- La estrategia no recalcula la tabla por número de mazos; está pensada para
+  4–8 mazos y el MVP usa 6. La validación celda a celda contra una fuente
+  documentada todavía falta.
+- `deviation` implementa Illustrious 18 + Fab 4 solo para Hi-Lo (con TC por
+  floor); para KO, Omega II y Wong Halves lanza `UnsupportedSystemError` hasta
+  verificar sus índices (`BASES.md` §4 y §7).
+- La matriz interna cubre 6 mazos S17/DAS/rendición tardía; los cambios de
+  rendición, H17 y sin DAS tienen tests propios, pero no una matriz por combinación.
+  Las celdas de la Guía se contrastaron con Wizard of Odds (ver `BASES.md` §2);
+  falta la matriz completa por combinación de reglas.
+- No hay base de datos ni sync: el progreso todavía no se persiste.
+
+## Decisión abierta
+
+Nombre y mascota siguen abiertos. “Conteo” es el nombre temporal del repo/app.

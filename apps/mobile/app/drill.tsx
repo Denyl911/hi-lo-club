@@ -1,0 +1,541 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Pressable, Text, View, StyleSheet } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import {
+  evaluateHand,
+  generateExercises,
+  getCountingSystem,
+  isPair,
+  type Action,
+  type CancelPairExercise,
+  type Card,
+  type CountRoundExercise,
+  type CountShoeExercise,
+  type ExerciseType,
+  type StrategyExercise,
+  type ValueRapidExercise,
+} from '@bcg/engine';
+import { CardBack, CardView } from '../src/components/Card';
+import { Button } from '../src/components/ui/Button';
+import { ChoiceButton, DrillHeader, Felt } from '../src/components/ui';
+import { colors, fmtSeconds, fmtSigned } from '../src/theme';
+
+const HILO = getCountingSystem('hilo');
+const valueOf = (card: Card) => HILO.values[card.rank];
+
+const ACTION_LABELS: Record<Action, string> = {
+  hit: 'Pedir',
+  stand: 'Plantarse',
+  double: 'Doblar',
+  split: 'Dividir',
+  surrender: 'Rendirse',
+};
+
+const TYPES: ExerciseType[] = ['value-rapid', 'cancel-pair', 'count-sequence', 'count-shoe', 'count-round', 'strategy'];
+
+function explainCards(cards: Card[]): string {
+  const zeros = cards.filter((c) => valueOf(c) === 0);
+  const nonZeros = cards.filter((c) => valueOf(c) !== 0);
+  if (zeros.length === 1 && nonZeros.length === 1 && cards.length === 2) {
+    const other = nonZeros[0]!;
+    return `El ${zeros[0]!.rank} vale 0. Solo ${valueOf(other) < 0 ? 'resta' : 'suma'} ${other.rank}.`;
+  }
+  return `${cards.map((c) => `${c.rank} vale ${fmtSigned(valueOf(c))}`).join('. ')}.`;
+}
+
+function handLabel(hand: readonly Card[]): string {
+  const ev = evaluateHand(hand);
+  if (ev.isBlackjack) return 'Blackjack';
+  if (isPair(hand)) return `Par de ${hand[0]!.rank}`;
+  return ev.isSoft ? `${ev.total} suave` : `${ev.total}`;
+}
+
+function CardsRow({ cards, size = 150, tilt = true }: { cards: Card[]; size?: number; tilt?: boolean }) {
+  return (
+    <View style={styles.cardsRow}>
+      {cards.map((card, i) => (
+        <View key={i} style={i > 0 ? styles.overlap : undefined}>
+          <CardView
+            rank={card.rank}
+            suit={card.suit}
+            size={size}
+            rotate={tilt ? (i === 0 ? -3 : 3) : 0}
+          />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Stepper({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  return (
+    <View style={styles.stepper}>
+      <View style={styles.stepperBtn}>
+        <ChoiceButton label="−" onPress={() => onChange(value - 1)} />
+      </View>
+      <Text style={styles.stepperValue}>{fmtSigned(value)}</Text>
+      <View style={styles.stepperBtn}>
+        <ChoiceButton label="+" onPress={() => onChange(value + 1)} />
+      </View>
+    </View>
+  );
+}
+
+function ErrorBanner({ title, body, ok = false }: { title: string; body: string; ok?: boolean }) {
+  return (
+    <View style={[styles.banner, ok && styles.bannerOk]}>
+      <Text style={styles.bannerTitle}>{title}</Text>
+      <Text style={styles.bannerBody}>{body}</Text>
+    </View>
+  );
+}
+
+interface ResultProps {
+  correct: number;
+  total: number;
+  timesMs: number[];
+  subtitle?: string;
+  panelTitle: string;
+  panelBody: ReactNode;
+  onDone: (correct: number, total: number, timesMs: number[]) => void;
+}
+
+function ResultView({ correct, total, timesMs, subtitle, panelTitle, panelBody }: Omit<ResultProps, 'onDone'>) {
+  const router = useRouter();
+  const avg = timesMs.length ? timesMs.reduce((a, b) => a + b, 0) / timesMs.length / 1000 : 0;
+  return (
+    <View style={styles.screen}>
+      <Text style={styles.score}>
+        {correct}/{total}
+      </Text>
+      <Text style={styles.scoreSub}>{subtitle ?? `${fmtSeconds(avg)} por respuesta`}</Text>
+      <Felt style={styles.resultPanel}>
+        <Text style={styles.resultPanelTitle}>{panelTitle}</Text>
+        {panelBody}
+      </Felt>
+      <Button label="Continuar" onPress={() => router.replace('/(tabs)/practice')} />
+    </View>
+  );
+}
+
+function useTimer(startedAt: React.RefObject<number>) {
+  const elapsed = () => Date.now() - (startedAt.current ?? Date.now());
+  const reset = () => {
+    startedAt.current = Date.now();
+  };
+  return { elapsed, reset };
+}
+
+/** Valor relámpago y cancela el par: misma pantalla, 1 o 2 cartas. */
+function PairDrill({ seed, pair }: { seed: number; pair: boolean }) {
+  const router = useRouter();
+  const startedAt = useRef(Date.now());
+  const { elapsed, reset } = useTimer(startedAt);
+  const [exercises] = useState(() =>
+    generateExercises(pair ? 'cancel-pair' : 'value-rapid', { seed, decks: 6 }, 10),
+  );
+  const [index, setIndex] = useState(0);
+  const [correct, setCorrect] = useState(0);
+  const [times, setTimes] = useState<number[]>([]);
+  const [wrong, setWrong] = useState(false);
+  const [done, setDone] = useState(false);
+
+  const ex = exercises[index] as CancelPairExercise | ValueRapidExercise;
+  const cards: Card[] = pair ? (ex as CancelPairExercise).cards : [(ex as ValueRapidExercise).card];
+
+  const advance = () => {
+    reset();
+    setWrong(false);
+    if (index + 1 >= exercises.length) setDone(true);
+    else setIndex(index + 1);
+  };
+
+  const answer = (value: number) => {
+    const ms = elapsed();
+    setTimes((t) => [...t, ms]);
+    if (value === ex.answer) {
+      setCorrect((c) => c + 1);
+      advance();
+    } else {
+      setWrong(true);
+    }
+  };
+
+  if (done) {
+    return (
+      <ResultView
+        correct={correct}
+        total={exercises.length}
+        timesMs={times}
+        panelTitle={correct === exercises.length ? 'Sin fallos' : 'Volverá mañana'}
+        panelBody={
+          <>
+            <CardsRow cards={cards} size={120} />
+            <Text style={styles.resultAnswer}>{fmtSigned(ex.answer)}</Text>
+          </>
+        }
+      />
+    );
+  }
+
+  return (
+    <View style={styles.screen}>
+      <DrillHeader done={index + 1} total={exercises.length} onClose={() => router.back()} />
+      <Felt>
+        {wrong ? (
+          <>
+            <CardsRow cards={cards} size={150} tilt={false} />
+            <View style={styles.valuesRow}>
+              {cards.map((card, i) => {
+                const v = valueOf(card);
+                return (
+                  <Text
+                    key={i}
+                    style={[styles.cardValue, v > 0 && styles.valuePos, v < 0 && styles.valueNeg]}
+                  >
+                    {fmtSigned(v)}
+                  </Text>
+                );
+              })}
+            </View>
+            <Text style={styles.explainAnswer}>= {fmtSigned(ex.answer)}</Text>
+          </>
+        ) : (
+          <>
+            <Text style={styles.question}>{pair ? '¿Cuánto suman?' : '¿Cuánto vale?'}</Text>
+            <CardsRow cards={cards} size={160} />
+          </>
+        )}
+      </Felt>
+      {wrong ? (
+        <>
+          <ErrorBanner title={`✕ Era ${fmtSigned(ex.answer)}`} body={explainCards(cards)} />
+          <Button label="Seguir" onPress={advance} />
+        </>
+      ) : (
+        <View style={styles.optionsRow}>
+          {ex.options.map((option) => (
+            <ChoiceButton key={option} label={fmtSigned(option)} onPress={() => answer(option)} />
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+
+function StrategyDrill({ seed }: { seed: number }) {
+  const router = useRouter();
+  const startedAt = useRef(Date.now());
+  const { elapsed, reset } = useTimer(startedAt);
+  const [exercises] = useState(() => generateExercises('strategy', { seed, decks: 6 }, 10));
+  const [index, setIndex] = useState(0);
+  const [correct, setCorrect] = useState(0);
+  const [times, setTimes] = useState<number[]>([]);
+  const [wrong, setWrong] = useState(false);
+  const [done, setDone] = useState(false);
+
+  const ex = exercises[index] as StrategyExercise;
+  const label = handLabel(ex.hand);
+
+  const advance = () => {
+    reset();
+    setWrong(false);
+    if (index + 1 >= exercises.length) setDone(true);
+    else setIndex(index + 1);
+  };
+
+  const answer = (action: Action) => {
+    setTimes((t) => [...t, elapsed()]);
+    if (action === ex.answer) {
+      setCorrect((c) => c + 1);
+      advance();
+    } else {
+      setWrong(true);
+    }
+  };
+
+  if (done) {
+    return (
+      <ResultView
+        correct={correct}
+        total={exercises.length}
+        timesMs={times}
+        panelTitle={`Era ${ACTION_LABELS[ex.answer]}`}
+        panelBody={<CardsRow cards={ex.hand} size={120} />}
+      />
+    );
+  }
+
+  const rows: Action[][] = [
+    ['hit', 'stand'],
+    ['double', 'split'],
+  ];
+
+  return (
+    <View style={styles.screen}>
+      <DrillHeader done={index + 1} total={exercises.length} onClose={() => router.back()} />
+      <Felt>
+        <Text style={styles.handCaption}>Dealer</Text>
+        <View style={styles.dealerRow}>
+          <CardView rank={ex.dealerUp.rank} suit={ex.dealerUp.suit} size={98} />
+          <View style={styles.overlapSmall}>
+            <CardBack width={98} />
+          </View>
+        </View>
+        <CardsRow cards={ex.hand} size={124} />
+        <Text style={styles.handCaption}>{label}</Text>
+      </Felt>
+      {wrong ? (
+        <>
+          <ErrorBanner
+            title={`✕ Era ${ACTION_LABELS[ex.answer]}`}
+            body={`${label} contra ${ex.dealerUp.rank}: ${ACTION_LABELS[ex.answer].toLowerCase()}.`}
+          />
+          <Button label="Seguir" onPress={advance} />
+        </>
+      ) : (
+        <View style={styles.actionButtons}>
+          {rows.map((row) => (
+            <View key={row.join()} style={styles.optionsRow}>
+              {row.map((action) => (
+                <ChoiceButton
+                  key={action}
+                  label={ACTION_LABELS[action]}
+                  disabled={!ex.allowed.includes(action)}
+                  onPress={() => answer(action)}
+                />
+              ))}
+            </View>
+          ))}
+          <ChoiceButton
+            label="Rendirse"
+            disabled={!ex.allowed.includes('surrender')}
+            onPress={() => answer('surrender')}
+            flex={0}
+          />
+        </View>
+      )}
+    </View>
+  );
+}
+
+function ShoeDrill({ seed }: { seed: number }) {
+  const router = useRouter();
+  const [ex] = useState(() => generateExercises('count-shoe', { seed, decks: 1 }, 1)[0] as CountShoeExercise);
+  const [index, setIndex] = useState(0);
+  const [seconds, setSeconds] = useState(0);
+  const [guess, setGuess] = useState(0);
+  const [phase, setPhase] = useState<'play' | 'answer' | 'done'>('play');
+
+  useEffect(() => {
+    if (phase !== 'play') return;
+    const id = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(id);
+  }, [phase]);
+
+  const total = ex.cards.length;
+  const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+  if (phase === 'done') {
+    const ok = guess === ex.answer;
+    return (
+      <ResultView
+        correct={ok ? 1 : 0}
+        total={1}
+        timesMs={[seconds * 1000]}
+        subtitle={`${seconds} s con el mazo`}
+        panelTitle={ok ? 'Cuenta exacta' : `La cuenta era ${fmtSigned(ex.answer)}`}
+        panelBody={
+          <Text style={styles.resultLine}>
+            La oculta era {ex.hiddenCard.rank} ({fmtSigned(valueOf(ex.hiddenCard))})
+          </Text>
+        }
+      />
+    );
+  }
+
+  if (phase === 'answer') {
+    return (
+      <View style={styles.screen}>
+        <DrillHeader done={total} total={total} onClose={() => router.back()} />
+        <Felt>
+          <CardBack width={150} />
+          <Text style={styles.question}>¿Cuánto llevas?</Text>
+        </Felt>
+        <Stepper value={guess} onChange={setGuess} />
+        <Button label="Comprobar" onPress={() => setPhase('done')} />
+      </View>
+    );
+  }
+
+  const card = ex.cards[index]!;
+  return (
+    <View style={styles.screen}>
+      <DrillHeader done={index + 1} total={total} onClose={() => router.back()} />
+      <Text style={styles.clock}>{clock}</Text>
+      <Felt>
+        <CardBack width={96} />
+        <View style={{ marginTop: 18 }}>
+          <CardView rank={card.rank} suit={card.suit} size={175} rotate={index % 2 === 0 ? 2 : -2} />
+        </View>
+      </Felt>
+      <Button
+        label="Siguiente"
+        onPress={() => (index + 1 >= total ? setPhase('answer') : setIndex(index + 1))}
+      />
+    </View>
+  );
+}
+
+function RoundDrill({ seed }: { seed: number }) {
+  const router = useRouter();
+  const startedAt = useRef(Date.now());
+  const { elapsed, reset } = useTimer(startedAt);
+  const [exercises] = useState(() => generateExercises('count-round', { seed, decks: 6 }, 5));
+  const [index, setIndex] = useState(0);
+  const [correct, setCorrect] = useState(0);
+  const [times, setTimes] = useState<number[]>([]);
+  const [guess, setGuess] = useState(0);
+  const [phase, setPhase] = useState<'observe' | 'answer' | 'reveal' | 'done'>('observe');
+
+  const ex = exercises[index] as CountRoundExercise;
+  const wasRight = guess === ex.answerAfterUp;
+
+  const advance = () => {
+    reset();
+    setGuess(0);
+    if (index + 1 >= exercises.length) setPhase('done');
+    else {
+      setIndex(index + 1);
+      setPhase('observe');
+    }
+  };
+
+  if (phase === 'done') {
+    return (
+      <ResultView
+        correct={correct}
+        total={exercises.length}
+        timesMs={times}
+        panelTitle={correct === exercises.length ? 'Sin fallos' : 'Volverá mañana'}
+        panelBody={
+          <Text style={styles.resultLine}>
+            Última cuenta: {fmtSigned(ex.answer)} (con la oculta)
+          </Text>
+        }
+      />
+    );
+  }
+
+  const dealer =
+    phase === 'reveal' ? (
+      <View style={styles.dealerRow}>
+        <CardView rank={ex.dealerUp.rank} suit={ex.dealerUp.suit} size={96} />
+        <View style={styles.overlapSmall}>
+          <CardView rank={ex.dealerHole.rank} suit={ex.dealerHole.suit} size={96} />
+        </View>
+      </View>
+    ) : (
+      <View style={styles.dealerRow}>
+        <CardView rank={ex.dealerUp.rank} suit={ex.dealerUp.suit} size={96} />
+        <View style={styles.overlapSmall}>
+          <CardBack width={96} />
+        </View>
+      </View>
+    );
+
+  return (
+    <View style={styles.screen}>
+      <DrillHeader done={index + 1} total={exercises.length} onClose={() => router.back()} />
+      <Felt>
+        {dealer}
+        <Text style={styles.handCaption}>Dealer</Text>
+        {phase === 'observe' && <Text style={styles.question}>Observa y cuenta</Text>}
+        {phase === 'answer' && <Text style={styles.question}>¿Cuánto llevas?</Text>}
+        {phase === 'reveal' && (
+          <>
+            <Text style={[styles.cardValue, valueOf(ex.dealerHole) < 0 && styles.valueNeg, valueOf(ex.dealerHole) > 0 && styles.valuePos]}>
+              {fmtSigned(valueOf(ex.dealerHole))}
+            </Text>
+            <Text style={styles.explainAnswer}>= {fmtSigned(ex.answer)}</Text>
+          </>
+        )}
+        <CardsRow cards={ex.playerCards} size={92} tilt={false} />
+      </Felt>
+      {phase === 'observe' && <Button label="Ya la tengo" onPress={() => setPhase('answer')} />}
+      {phase === 'answer' && (
+        <>
+          <Stepper value={guess} onChange={setGuess} />
+          <Button
+            label="Comprobar"
+            onPress={() => {
+              setTimes((t) => [...t, elapsed()]);
+              if (guess === ex.answerAfterUp) setCorrect((c) => c + 1);
+              setPhase('reveal');
+            }}
+          />
+        </>
+      )}
+      {phase === 'reveal' && (
+        <>
+          <ErrorBanner
+            ok={wasRight}
+            title={wasRight ? `✓ Era ${fmtSigned(ex.answerAfterUp)}` : `✕ Era ${fmtSigned(ex.answerAfterUp)}`}
+            body={`La oculta vale ${fmtSigned(valueOf(ex.dealerHole))}. Total final ${fmtSigned(ex.answer)}.`}
+          />
+          <Button label="Seguir" onPress={advance} />
+        </>
+      )}
+    </View>
+  );
+}
+
+export default function DrillScreen() {
+  const { type } = useLocalSearchParams<{ type?: string }>();
+  const [seed] = useState(() => Math.floor(Math.random() * 1_000_000_000));
+  const resolved: ExerciseType = TYPES.includes(type as ExerciseType) ? (type as ExerciseType) : 'cancel-pair';
+
+  switch (resolved) {
+    case 'value-rapid':
+      return <PairDrill seed={seed} pair={false} />;
+    case 'strategy':
+      return <StrategyDrill seed={seed} />;
+    case 'count-shoe':
+      return <ShoeDrill seed={seed} />;
+    case 'count-round':
+      return <RoundDrill seed={seed} />;
+    default:
+      return <PairDrill seed={seed} pair />;
+  }
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.night, padding: 16, paddingTop: 48, gap: 16 },
+  cardsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  overlap: { marginLeft: -22 },
+  overlapSmall: { marginLeft: -18 },
+  question: { color: colors.cream, fontSize: 30, fontWeight: '800', textAlign: 'center', marginVertical: 18 },
+  optionsRow: { flexDirection: 'row', gap: 10 },
+  actionButtons: { gap: 10 },
+  valuesRow: { flexDirection: 'row', justifyContent: 'space-around', width: '70%', marginTop: 14 },
+  cardValue: { color: colors.muted, fontSize: 34, fontWeight: '800' },
+  valuePos: { color: colors.mint },
+  valueNeg: { color: colors.salmon },
+  explainAnswer: { color: colors.cream, fontSize: 56, fontWeight: '900', marginTop: 10 },
+  banner: { backgroundColor: colors.salmonBg, borderRadius: 22, padding: 18, gap: 6 },
+  bannerOk: { backgroundColor: colors.mint },
+  bannerTitle: { color: '#3B0F0A', fontSize: 20, fontWeight: '800' },
+  bannerBody: { color: '#3B0F0A', fontSize: 16, lineHeight: 21 },
+  dealerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  handCaption: { color: colors.cream, fontSize: 18, fontWeight: '700', textAlign: 'center', marginVertical: 10 },
+  clock: { color: colors.gold, fontSize: 22, fontWeight: '800', textAlign: 'center' },
+  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20, minHeight: 72 },
+  stepperBtn: { width: 76 },
+  stepperValue: { color: colors.gold, fontSize: 48, fontWeight: '900', minWidth: 110, textAlign: 'center' },
+  score: { color: colors.gold, fontSize: 96, fontWeight: '900', textAlign: 'center', lineHeight: 104, marginTop: 24 },
+  scoreSub: { color: colors.cream, fontSize: 22, fontWeight: '700', textAlign: 'center' },
+  resultPanel: { gap: 16 },
+  resultPanelTitle: { color: colors.cream, fontSize: 20, fontWeight: '700', textAlign: 'center' },
+  resultAnswer: { color: colors.cream, fontSize: 34, fontWeight: '900', textAlign: 'center', marginTop: 12 },
+  resultLine: { color: colors.cream, fontSize: 18, textAlign: 'center' },
+});

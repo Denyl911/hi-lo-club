@@ -1,0 +1,9 @@
+node_modules/
+.turbo/
+.expo/
+dist-web/
+dist/
+build/
+*.log
+.DS_Store
+.claude/

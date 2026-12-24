@@ -1,0 +1,22 @@
+{
+  "id": "u1-l1-valores",
+  "unitId": "u1-hilo",
+  "title": "Valores de carta",
+  "skillIds": [
+    "hilo.valores"
+  ],
+  "theoryCards": 2,
+  "exercises": [
+    {
+      "type": "value-rapid",
+      "count": 12,
+      "difficulty": 1
+    },
+    {
+      "type": "cancel-pair",
+      "count": 8,
+      "difficulty": 1
+    }
+  ],
+  "masteryThreshold": 0.95
+}
