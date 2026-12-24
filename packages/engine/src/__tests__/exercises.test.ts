@@ -4,8 +4,9 @@ import {
   type ExerciseType,
 } from '../exercises';
 import { getCountingSystem, runningCount } from '../counting';
-import { basicStrategy } from '../strategy';
+import { basicStrategy, isSurrenderHand } from '../strategy';
 import { createDefaultRules } from '../strategy';
+import { evaluateHand, isPair } from '../hand';
 import type { Card } from '../types';
 
 const base = {
@@ -141,5 +142,26 @@ describe('exercise generation', () => {
       ).filter((answer): answer is NonNullable<typeof answer> => answer !== null),
     );
     expect(answers.size).toBeGreaterThan(3);
+  });
+
+  test('strategy block filter only draws hands from that block', () => {
+    const rules = createDefaultRules(6);
+    for (const block of ['hard', 'soft', 'pair', 'surrender'] as const) {
+      for (const exercise of generateExercises('strategy', { ...base, rules, block }, 25)) {
+        if (exercise.type !== 'strategy') continue;
+        const ev = evaluateHand(exercise.hand);
+        if (block === 'pair') expect(isPair(exercise.hand)).toBe(true);
+        if (block === 'soft') expect(ev.isSoft).toBe(true);
+        if (block === 'hard') {
+          expect(ev.isSoft).toBe(false);
+          expect(isPair(exercise.hand)).toBe(false);
+          expect(isSurrenderHand(ev.total, exercise.dealerUp.rank, rules)).toBe(false);
+        }
+        if (block === 'surrender') {
+          expect(isSurrenderHand(ev.total, exercise.dealerUp.rank, rules)).toBe(true);
+          expect(isPair(exercise.hand)).toBe(false);
+        }
+      }
+    }
   });
 });

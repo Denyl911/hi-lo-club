@@ -3,7 +3,16 @@ import { z } from 'zod';
 const difficulty = z.number().int().min(1).max(5).default(1);
 
 /** Skills taught by the current units; extend when adding a unit. */
-export const skill = z.enum(['hilo.valores', 'hilo.cancelacion', 'hilo.corrida', 'hilo.mazo']);
+export const skill = z.enum([
+  'hilo.valores',
+  'hilo.cancelacion',
+  'hilo.corrida',
+  'hilo.mazo',
+  'estrategia.duros',
+  'estrategia.suaves',
+  'estrategia.pares',
+  'estrategia.rendirse',
+]);
 
 /** Dominio medible por ejercicio: accuracy sobre una ventana, velocidad mediana y/o racha. */
 export const masterySchema = z.strictObject({

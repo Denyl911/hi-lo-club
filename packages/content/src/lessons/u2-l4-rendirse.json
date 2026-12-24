@@ -1,0 +1,20 @@
+{
+  "id": "u2-l4-rendirse",
+  "unitId": "u2-estrategia",
+  "title": "Rendirse a tiempo",
+  "theory": [
+    "Rendirse ahorra media apuesta: solo con rendición tardía y en tus peores manos.",
+    "Ríndete con 15 contra 10 y con 16 contra 9, 10 o A.",
+    "El par de ochos contra un as también puede rendirse si no divides."
+  ],
+  "exercises": [
+    {
+      "type": "strategy",
+      "hands": 10,
+      "rules": "s17-das-late-surrender",
+      "difficulty": 1,
+      "skillId": "estrategia.rendirse",
+      "mastery": { "accuracy": 0.95, "window": 50, "medianMs": 3000 }
+    }
+  ]
+}

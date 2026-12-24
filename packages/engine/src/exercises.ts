@@ -1,11 +1,16 @@
 import { createShoe } from './cards';
 import { getCountingSystem, runningCount } from './counting';
 import { mulberry32 } from './rng';
+import { evaluateHand, isPair } from './hand';
 import {
   allowedActions,
   basicStrategy,
   createDefaultRules,
+  isSurrenderHand,
 } from './strategy';
+
+/** Strategy practice block (Unidad 2 lessons teach one block at a time). */
+export type StrategyBlock = 'hard' | 'soft' | 'pair' | 'surrender';
 import type { Action, Card, SystemId, TableRules } from './types';
 
 export type ExerciseType =
@@ -86,6 +91,16 @@ export interface ExerciseOptions {
   readonly difficulty?: number;
   /** Override for count-sequence length (default: 5 + difficulty, capped 10). */
   readonly sequenceLength?: number;
+  /** For strategy exercises: only draw hands from this block. */
+  readonly block?: StrategyBlock;
+}
+
+function strategyBlockOf(hand: readonly Card[], dealerUp: Card, rules: TableRules): StrategyBlock {
+  if (isPair(hand)) return 'pair';
+  const evaluation = evaluateHand(hand);
+  if (evaluation.isSoft) return 'soft';
+  if (isSurrenderHand(evaluation.total, dealerUp.rank, rules)) return 'surrender';
+  return 'hard';
 }
 
 function randomInt(random: () => number, min: number, max: number): number {
@@ -191,7 +206,16 @@ export function generateExercise(
       };
     }
     case 'strategy': {
-      const cards = drawMany(shoe, 3);
+      let cards = drawMany(shoe, 3);
+      if (options.block) {
+        let drawn = cards;
+        for (let attempt = 0; attempt < 500; attempt += 1) {
+          const [h0, h1] = drawn as [Card, Card];
+          if (strategyBlockOf([h0, h1], drawn[2]!, rules) === options.block) break;
+          drawn = drawMany(shoe, 3);
+        }
+        cards = drawn;
+      }
       const hand = [cards[0]!, cards[1]!] as [Card, Card];
       const dealerUp = cards[2]!;
       const allowed = allowedActions(hand, dealerUp, rules);

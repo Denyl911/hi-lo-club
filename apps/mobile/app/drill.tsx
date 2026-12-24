@@ -16,6 +16,7 @@ import {
   type CountSequenceExercise,
   type CountShoeExercise,
   type ExerciseType,
+  type StrategyBlock,
   type StrategyExercise,
   type ValueRapidExercise,
 } from '@bcg/engine';
@@ -272,7 +273,7 @@ function PairDrill({ seed, pair, skillOverride, lessonIdFor }: { seed: number; p
   );
 }
 
-function StrategyDrill({ seed, srsMode = false, skillOverride, lessonIdFor }: { seed: number; srsMode?: boolean } & LessonProps) {
+function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFor }: { seed: number; srsMode?: boolean; block?: StrategyBlock } & LessonProps) {
   const router = useRouter();
   const recordItem = useProgress((s) => s.recordItem);
   const recordSrsReview = useProgress((s) => s.recordSrsReview);
@@ -283,7 +284,7 @@ function StrategyDrill({ seed, srsMode = false, skillOverride, lessonIdFor }: { 
   const { elapsed, reset } = useTimer(startedAt);
   const [exercises, setExercises] = useState<StrategyExercise[]>(() => {
     if (srsMode) return dueSrsKeys(srsCards).slice(0, 10).map(exerciseFromSrsKey);
-    return generateExercises('strategy', { seed, decks: 6 }, 10) as StrategyExercise[];
+    return generateExercises('strategy', { seed, decks: 6, ...(block ? { block } : {}) }, 10) as StrategyExercise[];
   });
   const [index, setIndex] = useState(0);
   const [correct, setCorrect] = useState(0);
@@ -308,7 +309,7 @@ function StrategyDrill({ seed, srsMode = false, skillOverride, lessonIdFor }: { 
         </Felt>
         <Button
           label="Serie de estrategia"
-          onPress={() => setExercises(generateExercises('strategy', { seed, decks: 6 }, 10) as StrategyExercise[])}
+          onPress={() => setExercises(generateExercises('strategy', { seed, decks: 6, ...(block ? { block } : {}) }, 10) as StrategyExercise[])}
         />
       </View>
     );
@@ -691,10 +692,16 @@ const CONTENT_SKILLS: Record<string, Skill> = {
   'hilo.cancelacion': 'pares',
   'hilo.corrida': 'corrida',
   'hilo.mazo': 'mazo',
+  'estrategia.duros': 'est-duros',
+  'estrategia.suaves': 'est-suaves',
+  'estrategia.pares': 'est-pares',
+  'estrategia.rendirse': 'est-rendirse',
 };
 
+const STRATEGY_BLOCKS: StrategyBlock[] = ['hard', 'soft', 'pair', 'surrender'];
+
 export default function DrillScreen() {
-  const { type, lesson, len, skill: skillParam, acc, med, srs } = useLocalSearchParams<{
+  const { type, lesson, len, skill: skillParam, acc, med, srs, block } = useLocalSearchParams<{
     type?: string;
     lesson?: string;
     len?: string;
@@ -702,6 +709,7 @@ export default function DrillScreen() {
     acc?: string;
     med?: string;
     srs?: string;
+    block?: string;
   }>();
   const [seed] = useState(() => Math.floor(Math.random() * 1_000_000_000));
   const resolved: ExerciseType = TYPES.includes(type as ExerciseType) ? (type as ExerciseType) : 'cancel-pair';
@@ -723,7 +731,14 @@ export default function DrillScreen() {
     case 'value-rapid':
       return <PairDrill seed={seed} pair={false} {...lessonProps} />;
     case 'strategy':
-      return <StrategyDrill seed={seed} srsMode={srs === '1'} {...lessonProps} />;
+      return (
+        <StrategyDrill
+          seed={seed}
+          srsMode={srs === '1'}
+          block={STRATEGY_BLOCKS.includes(block as StrategyBlock) ? (block as StrategyBlock) : undefined}
+          {...lessonProps}
+        />
+      );
     case 'count-shoe':
       return <ShoeDrill seed={seed} {...lessonProps} />;
     case 'count-round':

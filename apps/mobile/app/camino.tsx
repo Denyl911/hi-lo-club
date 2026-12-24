@@ -23,11 +23,6 @@ const locked = (label: string): Node => ({ label, state: 'locked' });
 
 const STATIC_SECTIONS: Section[] = [
   {
-    title: 'Estrategia',
-    progress: '0 de 4',
-    nodes: [locked('Duros'), locked('Suaves'), locked('Pares'), locked('Rendirse')],
-  },
-  {
     title: 'Cuenta verdadera',
     progress: 'Pronto',
     nodes: [locked('Mazos'), locked('Convertir'), locked('Apuestas'), locked('Banca')],
@@ -130,9 +125,30 @@ export default function CaminoScreen() {
   });
   const doneCount = nodes.filter((n) => n.state === 'done').length;
   const antesDone = antesNodes.filter((n) => n.state === 'done').length;
+
+  const estChain: Array<{ label: string; skill: Skill; lessonId: string }> = [
+    { label: 'Duros', skill: 'est-duros', lessonId: 'u2-l1-duros' },
+    { label: 'Suaves', skill: 'est-suaves', lessonId: 'u2-l2-suaves' },
+    { label: 'Pares', skill: 'est-pares', lessonId: 'u2-l3-pares' },
+    { label: 'Rendirse', skill: 'est-rendirse', lessonId: 'u2-l4-rendirse' },
+  ];
+  let unlockedEst = true;
+  const estNodes: Node[] = estChain.map((item) => {
+    const done = isSkillDone(mastery[item.skill]);
+    const node: Node = !unlockedEst
+      ? locked(item.label)
+      : done
+        ? { label: item.label, state: 'done', lessonId: item.lessonId }
+        : { label: item.label, state: 'current', lessonId: item.lessonId };
+    if (!done) unlockedEst = false;
+    return node;
+  });
+  const estDone = estNodes.filter((n) => n.state === 'done').length;
+
   const SECTIONS: Section[] = [
     { title: 'Antes de empezar', progress: `${antesDone} de 2`, nodes: antesNodes },
     { title: 'El conteo', progress: `${doneCount} de 4`, nodes },
+    { title: 'Estrategia', progress: `${estDone} de 4`, nodes: estNodes },
     ...STATIC_SECTIONS,
   ];
 

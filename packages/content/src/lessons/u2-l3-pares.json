@@ -1,0 +1,20 @@
+{
+  "id": "u2-l3-pares",
+  "unitId": "u2-estrategia",
+  "title": "Pares: dividir o no",
+  "theory": [
+    "Divide siempre los ases y los ochos, sea cual sea el crupier.",
+    "Nunca dividas los cincos ni un 20: juega la mano tal cual.",
+    "Los nueves se dividen, salvo contra el 7, el 10 o el as: ahí plantas."
+  ],
+  "exercises": [
+    {
+      "type": "strategy",
+      "hands": 10,
+      "rules": "s17-das-late-surrender",
+      "difficulty": 1,
+      "skillId": "estrategia.pares",
+      "mastery": { "accuracy": 0.95, "window": 50, "medianMs": 3000 }
+    }
+  ]
+}

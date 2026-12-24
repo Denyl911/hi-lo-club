@@ -1,6 +1,16 @@
 import type { MasteryState } from '@bcg/engine';
 
-export type Skill = 'valores' | 'pares' | 'corrida' | 'mazo' | 'ronda' | 'estrategia';
+export type Skill =
+  | 'valores'
+  | 'pares'
+  | 'corrida'
+  | 'mazo'
+  | 'ronda'
+  | 'estrategia'
+  | 'est-duros'
+  | 'est-suaves'
+  | 'est-pares'
+  | 'est-rendirse';
 
 export function todayKey(date = new Date()): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');

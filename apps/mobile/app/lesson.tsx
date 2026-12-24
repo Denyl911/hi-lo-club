@@ -7,6 +7,13 @@ import { Felt } from '../src/components/ui';
 import { useProgress } from '../src/store';
 import { colors } from '../src/theme';
 
+const BLOCK_BY_SKILL: Record<string, string> = {
+  'estrategia.duros': 'hard',
+  'estrategia.suaves': 'soft',
+  'estrategia.pares': 'pair',
+  'estrategia.rendirse': 'surrender',
+};
+
 const EXERCISE_LABELS: Record<Exercise['type'], string> = {
   'value-rapid': 'Valor relámpago',
   'cancel-pair': 'Cancela el par',
@@ -42,6 +49,7 @@ export default function LessonScreen() {
   const isDone = completed.includes(lesson.id);
 
   const playExercise = (exercise: Exercise) => {
+    const block = BLOCK_BY_SKILL[exercise.skillId];
     router.push({
       pathname: '/drill',
       params: {
@@ -51,13 +59,20 @@ export default function LessonScreen() {
         acc: String(exercise.mastery.accuracy),
         ...(exercise.mastery.medianMs ? { med: String(exercise.mastery.medianMs) } : {}),
         ...(exercise.type === 'count-sequence' ? { len: String(exercise.cards) } : {}),
+        ...(exercise.type === 'strategy' && block ? { block } : {}),
       },
     });
   };
 
   return (
     <View style={styles.screen}>
-      <Text style={styles.eyebrow}>{lesson.unitId === 'u0-antes-de-empezar' ? 'Antes de empezar' : 'El conteo'}</Text>
+      <Text style={styles.eyebrow}>
+        {lesson.unitId === 'u0-antes-de-empezar'
+          ? 'Antes de empezar'
+          : lesson.unitId === 'u2-estrategia'
+            ? 'Estrategia'
+            : 'El conteo'}
+      </Text>
       <Text style={styles.title}>{lesson.title}</Text>
       {isDone && <Text style={styles.done}>✓ Completada</Text>}
 

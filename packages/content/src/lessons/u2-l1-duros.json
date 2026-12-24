@@ -1,0 +1,20 @@
+{
+  "id": "u2-l1-duros",
+  "unitId": "u2-estrategia",
+  "title": "Totales duros",
+  "theory": [
+    "Totales duros: pide, y planta tu mano solo del 12 al 16 contra 2-6.",
+    "Dobla 9 contra 3-6, 10 contra 2-9 y 11 siempre, salvo contra A.",
+    "Con rendición tardía: ríndete con 15 contra 10 y 16 contra 9, 10 o A."
+  ],
+  "exercises": [
+    {
+      "type": "strategy",
+      "hands": 10,
+      "rules": "s17-das-late-surrender",
+      "difficulty": 1,
+      "skillId": "estrategia.duros",
+      "mastery": { "accuracy": 0.95, "window": 50, "medianMs": 3000 }
+    }
+  ]
+}

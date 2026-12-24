@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { lessonSchema, lessons, lessonsById, unit0Lessons, unit1Lessons, valoresLesson } from './index';
+import { lessonSchema, lessons, lessonsById, unit0Lessons, unit1Lessons, unit2Lessons, valoresLesson } from './index';
 
 const validExercise = {
   type: 'count-sequence',
@@ -86,10 +86,39 @@ describe('content schema', () => {
     expect(() => lessonSchema.parse({ ...valoresLesson, exercises: [{ ...base, system: 'hilo' }] })).not.toThrow();
   });
 
+  test('la Unidad 2 cubre duros, suaves, pares y rendirse en orden', () => {
+    expect(unit2Lessons.map((l) => l.id)).toEqual([
+      'u2-l1-duros',
+      'u2-l2-suaves',
+      'u2-l3-pares',
+      'u2-l4-rendirse',
+    ]);
+    expect(unit2Lessons.map((l) => l.exercises[0]?.skillId)).toEqual([
+      'estrategia.duros',
+      'estrategia.suaves',
+      'estrategia.pares',
+      'estrategia.rendirse',
+    ]);
+    for (const lesson of unit2Lessons) {
+      expect(lesson.exercises[0]?.type).toBe('strategy');
+      expect(lesson.exercises[0]?.mastery.accuracy).toBe(0.95);
+      expect(lesson.exercises[0]?.mastery.window).toBe(50);
+    }
+  });
+
   test('cada ejercicio lleva su skillId y su criterio de maestría', () => {
     for (const lesson of lessons) {
       for (const exercise of lesson.exercises) {
-        expect(['hilo.valores', 'hilo.cancelacion', 'hilo.corrida', 'hilo.mazo']).toContain(exercise.skillId);
+        expect([
+          'hilo.valores',
+          'hilo.cancelacion',
+          'hilo.corrida',
+          'hilo.mazo',
+          'estrategia.duros',
+          'estrategia.suaves',
+          'estrategia.pares',
+          'estrategia.rendirse',
+        ]).toContain(exercise.skillId);
         expect(exercise.mastery.accuracy).toBeGreaterThan(0);
         expect(exercise.mastery.window).toBeGreaterThan(0);
       }
