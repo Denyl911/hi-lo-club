@@ -98,8 +98,10 @@ cd apps/mobile && bun start
 - La cuenta verdadera redondea hacia abajo (floor, `BASES.md` §3);
   `decksRemaining <= 0` lanza `RangeError`.
 - NativeWind 4.2.7 es la versión estable documentada para SDK 57; aquí se valida
-  con SDK 58 por typecheck y export web. El build Android/iOS con development
-  build aún no se ha probado en el Redmi.
+  con SDK 58 por typecheck y export web. El development build de Android
+  (`expo-dev-client`, paquete `games.conteo.blackjack`) está probado en el
+  Redmi Note 13 (build local con JDK 17 + Gradle, `prebuild` CNG sin
+  commitear `android/`); iOS aún no.
 
 ## Límites conocidos
 

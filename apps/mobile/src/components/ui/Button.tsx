@@ -15,11 +15,7 @@ export function Button({ label, onPress, disabled = false }: ButtonProps) {
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
-      style={({ pressed }) => [
-        styles.button,
-        disabled && styles.disabled,
-        pressed && styles.pressed,
-      ]}
+      style={[styles.button, disabled && styles.disabled]}
     >
       <Text style={styles.label}>{label}</Text>
     </Pressable>
@@ -37,7 +33,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pressed: { opacity: 0.85, transform: [{ translateY: 2 }] },
   disabled: { opacity: 0.45 },
   label: { color: colors.night, fontSize: 19, fontWeight: '800' },
 });

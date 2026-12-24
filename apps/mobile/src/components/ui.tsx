@@ -56,12 +56,7 @@ export function ChoiceButton({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
-      style={({ pressed }) => [
-        styles.choice,
-        { flex },
-        disabled && styles.choiceDisabled,
-        pressed && styles.pressed,
-      ]}
+      style={[styles.choice, { flex }, disabled && styles.choiceDisabled]}
     >
       <Text style={[styles.choiceText, disabled && styles.choiceTextDisabled]}>{label}</Text>
     </Pressable>
@@ -108,7 +103,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 8,
   },
-  pressed: { opacity: 0.8, transform: [{ translateY: 2 }] },
   choiceDisabled: { backgroundColor: '#101C45' },
   choiceText: { color: colors.cream, fontSize: 20, fontWeight: '800' },
   choiceTextDisabled: { color: colors.muted, opacity: 0.6 },
