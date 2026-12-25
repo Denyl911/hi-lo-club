@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Conteo",
+    "name": "Hi-Lo Club",
     "slug": "conteo",
-    "version": "1.0.0",
+    "version": "0.1.0",
     "orientation": "portrait",
     "scheme": "conteo",
     "icon": "./assets/icon.png",

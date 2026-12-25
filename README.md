@@ -1,4 +1,4 @@
-# Conteo
+# Hi-Lo Club
 
 Juego móvil para aprender a contar cartas en blackjack: sesiones de 3–5 minutos,
 roadmap con dominio medido y repaso espaciado (FSRS). App educativa, fichas
@@ -133,24 +133,21 @@ cd apps/mobile && bun run export:web
   (`dumpsys alarm`); su entrega real con el ahorro de batería del Redmi
   (MIUI puede diferir la alarma hasta ~1 h) sigue pendiente de una noche completa.
 
-## Publicación: prueba cerrada (pendiente de cuentas)
+## Distribución: APK pre-alfa en GitHub Releases
 
-Perfiles en `apps/mobile/eas.json` (`development`, `preview` APK interno,
-`production` AAB). Sin credenciales todavía; al enrolar la cuenta:
+Sin pista de testers por ahora: el APK release completo se publica en
+**GitHub Releases** marcado como pre-alfa (`v0.1.0-prealpha`), con firma de
+depuración local (instalable directamente). iOS queda sin probar hasta
+disponer de Mac/dispositivo.
 
-1. `bunx eas-cli login` + `eas build --profile production --platform android`
-   (o build local firmado) y subida del AAB a Google Play Console.
-2. Pista de prueba cerrada: reclutar 12–20 testers. Para cuentas nuevas de
-   desarrollador, Google exige 12 testers durante 14 días antes de producción.
-3. Evaluar los criterios de salida del MVP (`DESIGN.md` §11) con esos testers:
-   8/12 completan la Unidad 1 sin ayuda; ≥5 con racha de 3 días; mazo exacto
-   en ≤60 s tras la Unidad 1; ningún error conocido de conteo/estrategia.
-4. Nombre y política de edad definitivos antes de la pública (icono y splash
-   ya están definidos y verificados en release).
+Para una futura publicación en tiendas harán falta la cuenta de desarrollador
+correspondiente y una clave de firma de release propia (el APK pre-alfa usa
+la firma de depuración del build local; cambiarla obligará a desinstalar
+antes de actualizar). Perfiles EAS listos en `apps/mobile/eas.json`.
 
 ## Decisión abierta
 
-El nombre sigue abierto. “Conteo” es el nombre temporal del repo/app.
+Falta solo la política de edad definitiva antes de una pública.
 
 ## Licencia
 

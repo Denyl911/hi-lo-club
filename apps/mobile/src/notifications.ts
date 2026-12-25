@@ -37,7 +37,7 @@ async function scheduleReminder({ hasDueCards }: ReminderState) {
   await Notifications.scheduleNotificationAsync({
     identifier: REMINDER_ID,
     content: {
-      title: 'Conteo',
+      title: 'Hi-Lo Club',
       body: hasDueCards
         ? 'Tienes repasos pendientes: tu sesión de hoy son 3 minutos.'
         : 'Tu sesión de hoy son 3 minutos.',
