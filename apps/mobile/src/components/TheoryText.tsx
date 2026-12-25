@@ -1,6 +1,7 @@
-import { Text, StyleSheet } from 'react-native';
+import { Text, View, StyleSheet } from 'react-native';
 import { colors, fonts } from '../theme';
 import { splitBold } from '../theory';
+import type { TheorySegment } from '../theory';
 
 /**
  * Dentro de un destacado, los valores con signo llevan su color
@@ -18,7 +19,6 @@ function BoldChunk({ text }: { text: string }) {
     parts.push({ text: match[0], signed: match[0][0] as '+' | '−' });
     last = match.index + match[0].length;
   }
-  if (parts.length === 0) return <Text style={styles.bold}>{text}</Text>;
   if (last < text.length) parts.push({ text: text.slice(last) });
   return (
     <Text style={styles.bold}>
@@ -35,21 +35,57 @@ function BoldChunk({ text }: { text: string }) {
   );
 }
 
-export function TheoryText({ text }: { text: string }) {
+function Segments({ segments }: { segments: TheorySegment[] }) {
   return (
-    <Text style={styles.body}>
-      {splitBold(text).map((segment, i) =>
-        segment.bold ? (
-          <BoldChunk key={i} text={segment.text} />
+    <>
+      {segments.map((segment, i) =>
+        segment.bold ? <BoldChunk key={i} text={segment.text} /> : <Text key={i}>{segment.text}</Text>,
+      )}
+    </>
+  );
+}
+
+/** Línea «etiqueta | valor»: fila de tabla con el valor coloreado por signo. */
+function TheoryRow({ line }: { line: string }) {
+  const [label, value] = line.split('|').map((part) => part.trim());
+  const signed = value?.startsWith('+') ? '+' : value?.startsWith('−') ? '−' : null;
+  return (
+    <View style={styles.row}>
+      <Text style={styles.rowLabel}>
+        <Segments segments={splitBold(label ?? '')} />
+      </Text>
+      <Text
+        style={[
+          styles.rowValue,
+          signed === '+' && styles.valuePos,
+          signed === '−' && styles.valueNeg,
+        ]}
+      >
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+export function TheoryText({ text }: { text: string }) {
+  const lines = text.split('\n').filter((line) => line.trim().length > 0);
+  return (
+    <View style={styles.block}>
+      {lines.map((line, i) =>
+        line.includes('|') ? (
+          <TheoryRow key={i} line={line} />
         ) : (
-          <Text key={i}>{segment.text}</Text>
+          <Text key={i} style={styles.body}>
+            <Segments segments={splitBold(line)} />
+          </Text>
         ),
       )}
-    </Text>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  block: { gap: 8 },
   body: {
     fontFamily: fonts.body,
     fontSize: 18,
@@ -61,4 +97,25 @@ const styles = StyleSheet.create({
     fontFamily: fonts.bodyMedium,
     color: colors.gold,
   },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+    paddingVertical: 8,
+  },
+  rowLabel: {
+    fontFamily: fonts.bodyMedium,
+    fontSize: 18,
+    lineHeight: 27,
+    color: colors.cream,
+  },
+  rowValue: {
+    fontFamily: fonts.bodyMedium,
+    fontSize: 22,
+    color: colors.cream,
+  },
+  valuePos: { color: colors.mint },
+  valueNeg: { color: colors.salmon },
 });

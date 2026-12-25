@@ -3,8 +3,8 @@
   "unitId": "u2-estrategia",
   "title": "Totales suaves",
   "theory": [
-    "Suaves: el as vale 11 u 1; **dobla A-2/A-3 contra 5-6** sin miedo.",
-    "A-7: **planta contra 2, 7 y 8**; dobla contra 3-6 y **pide contra 9-A**.",
+    "Suaves: el as vale 11 u 1;\n**dobla A-2/A-3 contra 5-6 sin miedo**.",
+    "**Planta contra 2, 7 y 8**; dobla contra 3-6;\n**pide contra 9-A**.",
     "**A-8 y A-9 siempre plantan**: no pidas con 19 o 20 suaves."
   ],
   "exercises": [
@@ -14,7 +14,11 @@
       "rules": "s17-das-late-surrender",
       "difficulty": 1,
       "skillId": "estrategia.suaves",
-      "mastery": { "accuracy": 0.95, "window": 50, "medianMs": 3000 }
+      "mastery": {
+        "accuracy": 0.95,
+        "window": 50,
+        "medianMs": 3000
+      }
     }
   ]
 }

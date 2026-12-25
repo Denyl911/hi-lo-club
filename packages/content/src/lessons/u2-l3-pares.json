@@ -5,7 +5,7 @@
   "theory": [
     "**Divide siempre los ases y los ochos**, sea cual sea el crupier.",
     "**Nunca dividas los cincos ni un 20**: juega la mano tal cual.",
-    "Los nueves **se dividen, salvo contra el 7, el 10 o el as**: ahí plantas."
+    "Los nueves **se dividen, salvo contra el 7, el 10 o el as**:\nahí plantas."
   ],
   "exercises": [
     {
@@ -14,7 +14,11 @@
       "rules": "s17-das-late-surrender",
       "difficulty": 1,
       "skillId": "estrategia.pares",
-      "mastery": { "accuracy": 0.95, "window": 50, "medianMs": 3000 }
+      "mastery": {
+        "accuracy": 0.95,
+        "window": 50,
+        "medianMs": 3000
+      }
     }
   ]
 }

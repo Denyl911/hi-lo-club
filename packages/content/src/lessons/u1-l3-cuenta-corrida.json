@@ -3,7 +3,7 @@
   "unitId": "u1-hilo",
   "title": "La cuenta corrida",
   "theory": [
-    "Suma cada carta en orden: **+1, 0 o −1**, sin detenerte.",
+    "Suma cada carta en orden:\n**+1** suma\n**0** no cambia\n**−1** resta\nsin detenerte.",
     "Con Hi-Lo, al acabar el mazo **la cuenta vuelve a 0**."
   ],
   "exercises": [
@@ -13,7 +13,12 @@
       "speedMs": 1200,
       "difficulty": 1,
       "skillId": "hilo.corrida",
-      "mastery": { "accuracy": 0.9, "window": 10, "medianMs": 1000, "streak": 5 }
+      "mastery": {
+        "accuracy": 0.9,
+        "window": 10,
+        "medianMs": 1000,
+        "streak": 5
+      }
     },
     {
       "type": "count-sequence",
@@ -21,7 +26,12 @@
       "speedMs": 1000,
       "difficulty": 2,
       "skillId": "hilo.corrida",
-      "mastery": { "accuracy": 0.9, "window": 10, "medianMs": 1000, "streak": 5 }
+      "mastery": {
+        "accuracy": 0.9,
+        "window": 10,
+        "medianMs": 1000,
+        "streak": 5
+      }
     }
   ]
 }

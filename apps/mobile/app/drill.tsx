@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, Text, View, StyleSheet } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   allowedActions,
@@ -85,16 +86,32 @@ function exerciseFromSrsKey(key: string): StrategyExercise {
   };
 }
 
+/** Píldora con el valor, anclada al borde inferior de su carta. */
+function CardBadge({ card }: { card: Card }) {
+  const value = valueOf(card);
+  return (
+    <View style={styles.cardBadgeWrap} pointerEvents="none" accessibilityLiveRegion="polite">
+      <View style={styles.cardBadge}>
+        <Text style={[styles.cardBadgeText, value > 0 && styles.valuePos, value < 0 && styles.valueNeg]}>
+          {fmtSigned(value)}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 function CardsRow({
   cards,
   size = 150,
   tilt = true,
   onCardPress,
+  hintCard,
 }: {
   cards: Card[];
   size?: number;
   tilt?: boolean;
   onCardPress?: (card: Card) => void;
+  hintCard?: Card | null;
 }) {
   return (
     <View style={styles.cardsRow}>
@@ -108,7 +125,7 @@ function CardsRow({
           />
         );
         return (
-          <View key={i} style={i > 0 ? styles.overlap : undefined}>
+          <View key={i} style={[i > 0 ? styles.overlap : undefined, styles.cardCell]}>
             {onCardPress ? (
               <Pressable
                 accessibilityRole="button"
@@ -120,20 +137,10 @@ function CardsRow({
             ) : (
               view
             )}
+            {hintCard === card && <CardBadge card={card} />}
           </View>
         );
       })}
-    </View>
-  );
-}
-
-function CardHint({ card }: { card: Card }) {
-  const value = valueOf(card);
-  return (
-    <View style={styles.cardTooltip} accessibilityLiveRegion="polite">
-      <Text style={[styles.cardHint, value > 0 && styles.valuePos, value < 0 && styles.valueNeg]}>
-        {fmtSigned(value)}
-      </Text>
     </View>
   );
 }
@@ -293,8 +300,8 @@ function PairDrill({ seed, pair, skillOverride, lessonIdFor }: { seed: number; p
         ) : (
           <>
             <Text style={styles.question}>{pair ? '¿Cuánto suman?' : '¿Cuánto vale?'}</Text>
-            <CardsRow cards={cards} size={160} onCardPress={(card) => setHint((prev) => (prev === card ? null : card))} />
-            {hint ? <CardHint card={hint} /> : <Text style={styles.tapHint}>Toca una carta para ver su valor</Text>}
+            <CardsRow cards={cards} size={160} onCardPress={(card) => setHint((prev) => (prev === card ? null : card))} hintCard={hint} />
+            {!hint && <Text style={styles.tapHint}>Toca una carta para ver su valor</Text>}
           </>
         )}
       </Felt>
@@ -316,10 +323,11 @@ function PairDrill({ seed, pair, skillOverride, lessonIdFor }: { seed: number; p
 
 function GuideSheet({ ex, visible, onClose }: { ex: StrategyExercise; visible: boolean; onClose: () => void }) {
   const highlight = useMemo(() => cellForHand(ex.hand, ex.dealerUp), [ex]);
+  const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable accessibilityLabel="Cerrar guía" onPress={onClose} style={styles.sheetBackdrop}>
-        <Pressable onPress={() => undefined} style={styles.sheetPanel}>
+        <Pressable onPress={() => undefined} style={[styles.sheetPanel, { paddingBottom: insets.bottom + 20 }]}>
           <View style={styles.sheetHead}>
             <Text style={styles.sheetTitle}>Guía de estrategia</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" onPress={onClose} style={styles.sheetClose}>
@@ -538,17 +546,19 @@ function SequenceDrill({ seed, len = 5, skillOverride, lessonIdFor }: { seed: nu
         <Text style={styles.question}>Suma sin parar</Text>
         <View style={styles.sequenceRow}>
           {ex.cards.map((card, i) => (
-            <Pressable
-              key={i}
-              accessibilityRole="button"
-              accessibilityLabel={`Valor de la carta ${card.rank}`}
-              onPress={() => setHint((prev) => (prev === card ? null : card))}
-            >
-              <CardView rank={card.rank} suit={card.suit} size={cardSize} rotate={i % 2 === 0 ? -2 : 2} />
-            </Pressable>
+            <View key={i} style={styles.cardCell}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Valor de la carta ${card.rank}`}
+                onPress={() => setHint((prev) => (prev === card ? null : card))}
+              >
+                <CardView rank={card.rank} suit={card.suit} size={cardSize} rotate={i % 2 === 0 ? -2 : 2} />
+              </Pressable>
+              {hint === card && <CardBadge card={card} />}
+            </View>
           ))}
         </View>
-        {hint ? <CardHint card={hint} /> : <Text style={styles.tapHint}>Toca una carta para ver su valor</Text>}
+        {!hint && <Text style={styles.tapHint}>Toca una carta para ver su valor</Text>}
       </Felt>
       {wrong ? (
         <>
@@ -815,11 +825,13 @@ export default function DrillScreen() {
     : undefined;
   const lessonProps = { skillOverride, lessonIdFor };
 
+  let content: ReactNode;
   switch (resolved) {
     case 'value-rapid':
-      return <PairDrill seed={seed} pair={false} {...lessonProps} />;
+      content = <PairDrill seed={seed} pair={false} {...lessonProps} />;
+      break;
     case 'strategy':
-      return (
+      content = (
         <StrategyDrill
           seed={seed}
           srsMode={srs === '1'}
@@ -827,18 +839,28 @@ export default function DrillScreen() {
           {...lessonProps}
         />
       );
+      break;
     case 'count-shoe':
-      return <ShoeDrill seed={seed} {...lessonProps} />;
+      content = <ShoeDrill seed={seed} {...lessonProps} />;
+      break;
     case 'count-round':
-      return <RoundDrill seed={seed} {...lessonProps} />;
+      content = <RoundDrill seed={seed} {...lessonProps} />;
+      break;
     case 'count-sequence':
-      return <SequenceDrill seed={seed} len={sequenceLength} {...lessonProps} />;
+      content = <SequenceDrill seed={seed} len={sequenceLength} {...lessonProps} />;
+      break;
     default:
-      return <PairDrill seed={seed} pair {...lessonProps} />;
+      content = <PairDrill seed={seed} pair {...lessonProps} />;
   }
+  return (
+    <SafeAreaView edges={['bottom']} style={styles.safeFill}>
+      {content}
+    </SafeAreaView>
+  );
 }
 
 const styles = StyleSheet.create({
+  safeFill: { flex: 1, backgroundColor: colors.night },
   screen: { flex: 1, backgroundColor: colors.night, padding: 16, paddingTop: 48, gap: 16 },
   cardsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   overlap: { marginLeft: -22 },
@@ -868,17 +890,24 @@ const styles = StyleSheet.create({
   resultPanelTitle: { color: colors.cream, fontSize: 20, fontWeight: '700', textAlign: 'center' },
   resultAnswer: { color: colors.cream, fontSize: 34, fontWeight: '900', textAlign: 'center', marginTop: 12 },
   resultLine: { color: colors.cream, fontSize: 18, textAlign: 'center' },
-  cardTooltip: {
-    alignSelf: 'center',
+  cardCell: { position: 'relative' },
+  cardBadgeWrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: -14,
+    alignItems: 'center',
+    zIndex: 5,
+  },
+  cardBadge: {
     backgroundColor: colors.night,
     borderWidth: 1,
     borderColor: colors.feltBorder,
     borderRadius: 999,
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-    marginTop: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 3,
   },
-  cardHint: { color: colors.cream, fontSize: 22, fontWeight: '800' },
+  cardBadgeText: { color: colors.cream, fontSize: 17, fontWeight: '800' },
   tapHint: { color: colors.muted, fontSize: 15, textAlign: 'center', marginTop: 14 },
   sheetBackdrop: { flex: 1, backgroundColor: 'rgba(3, 6, 20, 0.72)', justifyContent: 'flex-end' },
   sheetPanel: {

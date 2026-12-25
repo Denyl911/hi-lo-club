@@ -3,8 +3,8 @@
   "unitId": "u1-hilo",
   "title": "Valores de carta",
   "theory": [
-    "**Del 2 al 6 valen +1**: quedan más cartas altas en el mazo.",
-    "**7, 8 y 9 valen 0**. **Del 10 al A, −1**."
+    "2–6 | +1\nquedan **más cartas altas** en el mazo.",
+    "7–9 | 0\n10–A | −1"
   ],
   "exercises": [
     {
@@ -12,7 +12,11 @@
       "count": 12,
       "difficulty": 1,
       "skillId": "hilo.valores",
-      "mastery": { "accuracy": 0.95, "window": 40, "medianMs": 1200 }
+      "mastery": {
+        "accuracy": 0.95,
+        "window": 40,
+        "medianMs": 1200
+      }
     }
   ]
 }

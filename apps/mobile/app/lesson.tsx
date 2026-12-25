@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Text, View, StyleSheet } from 'react-native';
+import { Text, View, StyleSheet } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { lessonsById, type Exercise } from '@bcg/content';
 import { Button } from '../src/components/ui/Button';
@@ -13,19 +13,6 @@ const BLOCK_BY_SKILL: Record<string, string> = {
   'estrategia.suaves': 'soft',
   'estrategia.pares': 'pair',
   'estrategia.rendirse': 'surrender',
-};
-
-const EXERCISE_LABELS: Record<Exercise['type'], string> = {
-  'value-rapid': 'Valor relámpago',
-  'cancel-pair': 'Cancela el par',
-  'count-sequence': 'Cuenta corrida',
-  'count-shoe': 'Cuenta el mazo',
-  'count-round': 'Cuenta la ronda',
-  strategy: '¿Qué jugada?',
-  'convert-tc': 'Convierte a cuenta verdadera',
-  bet: '¿Cuánto apuestas?',
-  deviation: 'Desviación o no',
-  table: 'Mesa',
 };
 
 export default function LessonScreen() {
@@ -46,7 +33,6 @@ export default function LessonScreen() {
   }
 
   const theory = lesson.theory;
-  const inTheory = step < theory.length;
   const isDone = completed.includes(lesson.id);
 
   const playExercise = (exercise: Exercise) => {
@@ -65,6 +51,19 @@ export default function LessonScreen() {
     });
   };
 
+  const isLastCard = step + 1 >= theory.length;
+  const advance = () => {
+    if (!isLastCard) {
+      setStep(step + 1);
+      return;
+    }
+    // La intro (U0) se completa al terminar de leer y salta directa a la práctica.
+    if (lesson.unitId === 'u0-antes-de-empezar') completeLesson(lesson.id);
+    const first = lesson.exercises[0];
+    if (first) playExercise(first);
+    else router.back();
+  };
+
   return (
     <View style={styles.screen}>
       <Text style={styles.eyebrow}>
@@ -77,62 +76,25 @@ export default function LessonScreen() {
       <Text style={styles.title}>{lesson.title}</Text>
       {isDone && <Text style={styles.done}>✓ Completada</Text>}
 
-      {inTheory ? (
-        <>
-          <Felt style={styles.theoryPanel}>
-            <TheoryText text={theory[step]!} />
-            <Text style={styles.counter}>
-              {step + 1}/{theory.length}
-            </Text>
-          </Felt>
-          <Button
-            label={step + 1 >= theory.length ? 'A practicar' : 'Siguiente'}
-            onPress={() => setStep(step + 1)}
-          />
-        </>
-      ) : lesson.exercises.length === 0 ? (
-        <>
-          <Felt style={styles.theoryPanel}>
-            <TheoryText text="Ya tienes la idea. El conteo empieza con una sola carta." />
-          </Felt>
-          <Button
-            label="Entendido"
-            onPress={() => {
-              completeLesson(lesson.id);
-              router.back();
-            }}
-          />
-        </>
-      ) : (
-        <>
-          {lesson.unitId === 'u0-antes-de-empezar' && (
-            <>
-              <Button
-                label="Entendido"
-                onPress={() => {
-                  completeLesson(lesson.id);
-                  router.back();
-                }}
-              />
-              <Text style={styles.optional}>La práctica de abajo es opcional: no bloquea el Camino.</Text>
-            </>
-          )}
-          <View style={styles.list}>
-            {lesson.exercises.map((exercise, i) => (
-              <Pressable
-                key={`${exercise.type}-${i}`}
-                accessibilityRole="button"
-                onPress={() => playExercise(exercise)}
-                style={styles.exerciseRow}
-              >
-                <Text style={styles.exerciseTitle}>{EXERCISE_LABELS[exercise.type]}</Text>
-                <Text style={styles.exerciseChevron}>›</Text>
-              </Pressable>
-            ))}
+      <Felt style={styles.theoryPanel}>
+        <TheoryText text={theory[step] ?? ''} />
+        <Text style={styles.counter}>
+          {step + 1}/{theory.length}
+        </Text>
+      </Felt>
+      <View style={styles.navRow}>
+        {step > 0 && (
+          <View style={styles.navFlex}>
+            <Button label="Atrás" onPress={() => setStep(step - 1)} />
           </View>
-          <View style={{ flex: 1 }} />
-        </>
-      )}
+        )}
+        <View style={styles.navFlex}>
+          <Button
+            label={isLastCard ? (lesson.exercises.length > 0 ? 'A practicar' : 'Terminar') : 'Siguiente'}
+            onPress={advance}
+          />
+        </View>
+      </View>
     </View>
   );
 }
@@ -144,17 +106,6 @@ const styles = StyleSheet.create({
   done: { color: colors.mint, fontSize: 16, fontWeight: '700' },
   theoryPanel: { alignItems: 'stretch', justifyContent: 'center', gap: 10 },
   counter: { color: colors.muted, fontSize: 13, fontWeight: '700', letterSpacing: 1, textAlign: 'right' },
-  optional: { color: colors.muted, fontSize: 15, textAlign: 'center' },
-  list: { gap: 10 },
-  exerciseRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: colors.nightRaised,
-    borderRadius: 20,
-    paddingHorizontal: 20,
-    paddingVertical: 20,
-  },
-  exerciseTitle: { color: colors.cream, fontSize: 19, fontWeight: '700' },
-  exerciseChevron: { color: colors.gold, fontSize: 26, fontWeight: '800' },
+  navRow: { flexDirection: 'row', gap: 12 },
+  navFlex: { flex: 1 },
 });
