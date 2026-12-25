@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View, StyleSheet } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CardView } from '../src/components/Card';
 import { Button } from '../src/components/ui/Button';
 import { Felt } from '../src/components/ui';
@@ -46,6 +47,7 @@ export default function WelcomeScreen() {
   const loaded = useProgress((s) => s.loaded);
   const onboarded = useProgress((s) => s.onboarded);
   const [step, setStep] = useState(0);
+  const insets = useSafeAreaInsets();
   if (loaded && onboarded) return <Redirect href="/(tabs)" />;
 
   const slide = SLIDES[step - 1];
@@ -56,7 +58,7 @@ export default function WelcomeScreen() {
   const next = () => (isLast ? finish() : setStep(step + 1));
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { paddingTop: insets.top + 16 }]}>
       <Felt style={styles.panel}>
         {isWelcome ? (
           <>

@@ -30,7 +30,12 @@ export default function TodayScreen() {
     return { ...step, state };
   });
 
-  const play = () => router.push({ pathname: '/drill', params: { type: 'cancel-pair' } });
+  const completedLessons = useProgress((s) => s.completedLessons);
+  const firstStep = completedLessons.length === 0;
+  const play = () =>
+    firstStep
+      ? router.push({ pathname: '/lesson', params: { id: 'u0-l1-que-es-contar' } })
+      : router.push({ pathname: '/drill', params: { type: 'cancel-pair' } });
 
   return (
     <View style={styles.screen}>
@@ -50,7 +55,7 @@ export default function TodayScreen() {
             <CardView rank="5" suit="hearts" size={150} rotate={7} />
           </View>
         </View>
-        <Text style={styles.title}>Pares que se cancelan</Text>
+        <Text style={styles.title}>{firstStep ? 'Qué es contar cartas' : 'Pares que se cancelan'}</Text>
       </Felt>
 
       <Button label="Jugar 3 min" onPress={play} />

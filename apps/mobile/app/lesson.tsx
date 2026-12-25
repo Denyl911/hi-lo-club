@@ -80,10 +80,10 @@ export default function LessonScreen() {
       {inTheory ? (
         <>
           <Felt style={styles.theoryPanel}>
+            <TheoryText text={theory[step]!} />
             <Text style={styles.counter}>
               {step + 1}/{theory.length}
             </Text>
-            <TheoryText text={theory[step]!} />
           </Felt>
           <Button
             label={step + 1 >= theory.length ? 'A practicar' : 'Siguiente'}
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   title: { color: colors.cream, fontFamily: fonts.display, fontSize: 32, lineHeight: 38 },
   done: { color: colors.mint, fontSize: 16, fontWeight: '700' },
   theoryPanel: { alignItems: 'stretch', justifyContent: 'center', gap: 10 },
-  counter: { color: colors.muted, fontSize: 13, fontWeight: '700', letterSpacing: 1 },
+  counter: { color: colors.muted, fontSize: 13, fontWeight: '700', letterSpacing: 1, textAlign: 'right' },
   optional: { color: colors.muted, fontSize: 15, textAlign: 'center' },
   list: { gap: 10 },
   exerciseRow: {

@@ -130,16 +130,11 @@ function CardsRow({
 function CardHint({ card }: { card: Card }) {
   const value = valueOf(card);
   return (
-    <Text
-      style={[
-        styles.cardHint,
-        value > 0 && styles.valuePos,
-        value < 0 && styles.valueNeg,
-      ]}
-      accessibilityLiveRegion="polite"
-    >
-      {card.rank} vale {fmtSigned(value)}
-    </Text>
+    <View style={styles.cardTooltip} accessibilityLiveRegion="polite">
+      <Text style={[styles.cardHint, value > 0 && styles.valuePos, value < 0 && styles.valueNeg]}>
+        {fmtSigned(value)}
+      </Text>
+    </View>
   );
 }
 
@@ -298,7 +293,7 @@ function PairDrill({ seed, pair, skillOverride, lessonIdFor }: { seed: number; p
         ) : (
           <>
             <Text style={styles.question}>{pair ? '¿Cuánto suman?' : '¿Cuánto vale?'}</Text>
-            <CardsRow cards={cards} size={160} onCardPress={setHint} />
+            <CardsRow cards={cards} size={160} onCardPress={(card) => setHint((prev) => (prev === card ? null : card))} />
             {hint ? <CardHint card={hint} /> : <Text style={styles.tapHint}>Toca una carta para ver su valor</Text>}
           </>
         )}
@@ -547,7 +542,7 @@ function SequenceDrill({ seed, len = 5, skillOverride, lessonIdFor }: { seed: nu
               key={i}
               accessibilityRole="button"
               accessibilityLabel={`Valor de la carta ${card.rank}`}
-              onPress={() => setHint(card)}
+              onPress={() => setHint((prev) => (prev === card ? null : card))}
             >
               <CardView rank={card.rank} suit={card.suit} size={cardSize} rotate={i % 2 === 0 ? -2 : 2} />
             </Pressable>
@@ -873,7 +868,17 @@ const styles = StyleSheet.create({
   resultPanelTitle: { color: colors.cream, fontSize: 20, fontWeight: '700', textAlign: 'center' },
   resultAnswer: { color: colors.cream, fontSize: 34, fontWeight: '900', textAlign: 'center', marginTop: 12 },
   resultLine: { color: colors.cream, fontSize: 18, textAlign: 'center' },
-  cardHint: { color: colors.cream, fontSize: 24, fontWeight: '800', textAlign: 'center', marginTop: 14 },
+  cardTooltip: {
+    alignSelf: 'center',
+    backgroundColor: colors.night,
+    borderWidth: 1,
+    borderColor: colors.feltBorder,
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    marginTop: 14,
+  },
+  cardHint: { color: colors.cream, fontSize: 22, fontWeight: '800' },
   tapHint: { color: colors.muted, fontSize: 15, textAlign: 'center', marginTop: 14 },
   sheetBackdrop: { flex: 1, backgroundColor: 'rgba(3, 6, 20, 0.72)', justifyContent: 'flex-end' },
   sheetPanel: {
