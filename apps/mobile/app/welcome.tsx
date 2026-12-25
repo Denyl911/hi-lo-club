@@ -58,7 +58,7 @@ export default function WelcomeScreen() {
   const next = () => (isLast ? finish() : setStep(step + 1));
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + 16 }]}>
+    <View style={[styles.screen, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
       <Felt style={styles.panel}>
         {isWelcome ? (
           <>

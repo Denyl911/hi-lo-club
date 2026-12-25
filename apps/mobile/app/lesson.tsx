@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, Text, View, StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { lessonsById, type Exercise } from '@bcg/content';
 import { Button } from '../src/components/ui/Button';
@@ -83,6 +84,7 @@ export default function LessonScreen() {
   };
 
   return (
+    <SafeAreaView edges={['bottom']} style={styles.safeFill}>
     <View style={styles.screen}>
       <Text style={styles.eyebrow}>
         {lesson.unitId === 'u0-antes-de-empezar'
@@ -135,11 +137,13 @@ export default function LessonScreen() {
         </>
       )}
     </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.night, padding: 20, paddingTop: 56, gap: 14 },
+  safeFill: { flex: 1, backgroundColor: colors.night },
+  screen: { flex: 1, backgroundColor: colors.night, padding: 20, paddingTop: 56, paddingBottom: 28, gap: 14 },
   eyebrow: { color: colors.gold, fontSize: 13, fontWeight: '800', letterSpacing: 1 },
   title: { color: colors.cream, fontFamily: fonts.display, fontSize: 32, lineHeight: 38 },
   done: { color: colors.mint, fontSize: 16, fontWeight: '700' },

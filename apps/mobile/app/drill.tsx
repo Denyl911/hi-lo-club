@@ -861,7 +861,7 @@ export default function DrillScreen() {
 
 const styles = StyleSheet.create({
   safeFill: { flex: 1, backgroundColor: colors.night },
-  screen: { flex: 1, backgroundColor: colors.night, padding: 16, paddingTop: 48, gap: 16 },
+  screen: { flex: 1, backgroundColor: colors.night, padding: 16, paddingTop: 48, paddingBottom: 28, gap: 16 },
   cardsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   overlap: { marginLeft: -22 },
   overlapSmall: { marginLeft: -18 },
