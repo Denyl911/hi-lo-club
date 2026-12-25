@@ -179,7 +179,7 @@ Skia queda fuera hasta que una necesidad concreta lo justifique.
 ### 8.2 Repositorio
 
 ```text
-blackjack-counting-game/
+hi-lo-club/
   apps/mobile/        app/ (rutas), src/{components,features,stores,db}
   packages/engine/    cards, rng, counting, hand, strategy, betting, mastery, srs
   packages/content/   lecciones JSON y tablas por reglas

@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "blackjack-counting-game",
+      "name": "hi-lo-club",
       "devDependencies": {
         "@types/bun": "^1.2.0",
         "turbo": "^2.5.0",
