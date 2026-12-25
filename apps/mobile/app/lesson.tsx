@@ -4,8 +4,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { lessonsById, type Exercise } from '@bcg/content';
 import { Button } from '../src/components/ui/Button';
 import { Felt } from '../src/components/ui';
+import { TheoryText } from '../src/components/TheoryText';
 import { useProgress } from '../src/store';
-import { colors } from '../src/theme';
+import { colors, fonts } from '../src/theme';
 
 const BLOCK_BY_SKILL: Record<string, string> = {
   'estrategia.duros': 'hard',
@@ -78,11 +79,11 @@ export default function LessonScreen() {
 
       {inTheory ? (
         <>
-          <Felt>
-            <Text style={styles.theoryText}>{theory[step]}</Text>
+          <Felt style={styles.theoryPanel}>
             <Text style={styles.counter}>
               {step + 1}/{theory.length}
             </Text>
+            <TheoryText text={theory[step]!} />
           </Felt>
           <Button
             label={step + 1 >= theory.length ? 'A practicar' : 'Siguiente'}
@@ -91,8 +92,8 @@ export default function LessonScreen() {
         </>
       ) : lesson.exercises.length === 0 ? (
         <>
-          <Felt>
-            <Text style={styles.theoryText}>Ya tienes la idea. El conteo empieza con una sola carta.</Text>
+          <Felt style={styles.theoryPanel}>
+            <TheoryText text="Ya tienes la idea. El conteo empieza con una sola carta." />
           </Felt>
           <Button
             label="Entendido"
@@ -104,6 +105,18 @@ export default function LessonScreen() {
         </>
       ) : (
         <>
+          {lesson.unitId === 'u0-antes-de-empezar' && (
+            <>
+              <Button
+                label="Entendido"
+                onPress={() => {
+                  completeLesson(lesson.id);
+                  router.back();
+                }}
+              />
+              <Text style={styles.optional}>La práctica de abajo es opcional: no bloquea el Camino.</Text>
+            </>
+          )}
           <View style={styles.list}>
             {lesson.exercises.map((exercise, i) => (
               <Pressable
@@ -127,10 +140,11 @@ export default function LessonScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.night, padding: 20, paddingTop: 56, gap: 14 },
   eyebrow: { color: colors.gold, fontSize: 13, fontWeight: '800', letterSpacing: 1 },
-  title: { color: colors.cream, fontSize: 32, fontWeight: '800', lineHeight: 38 },
+  title: { color: colors.cream, fontFamily: fonts.display, fontSize: 32, lineHeight: 38 },
   done: { color: colors.mint, fontSize: 16, fontWeight: '700' },
-  theoryText: { color: colors.cream, fontSize: 26, fontWeight: '700', lineHeight: 34, textAlign: 'center' },
-  counter: { color: colors.muted, fontSize: 15, marginTop: 22 },
+  theoryPanel: { alignItems: 'stretch', justifyContent: 'center', gap: 10 },
+  counter: { color: colors.muted, fontSize: 13, fontWeight: '700', letterSpacing: 1 },
+  optional: { color: colors.muted, fontSize: 15, textAlign: 'center' },
   list: { gap: 10 },
   exerciseRow: {
     flexDirection: 'row',

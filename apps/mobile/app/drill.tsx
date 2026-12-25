@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pressable, Text, View, StyleSheet } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Modal, Pressable, ScrollView, Text, View, StyleSheet } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   allowedActions,
@@ -25,6 +25,8 @@ import { dueSrsKeys, type Skill } from '../src/progress';
 import { CardBack, CardView } from '../src/components/Card';
 import { Button } from '../src/components/ui/Button';
 import { ChoiceButton, DrillHeader, Felt } from '../src/components/ui';
+import { StrategyTable } from '../src/components/StrategyTable';
+import { cellForHand } from '../src/strategyTable';
 import { colors, fmtSeconds, fmtSigned } from '../src/theme';
 
 const HILO = getCountingSystem('hilo');
@@ -83,20 +85,61 @@ function exerciseFromSrsKey(key: string): StrategyExercise {
   };
 }
 
-function CardsRow({ cards, size = 150, tilt = true }: { cards: Card[]; size?: number; tilt?: boolean }) {
+function CardsRow({
+  cards,
+  size = 150,
+  tilt = true,
+  onCardPress,
+}: {
+  cards: Card[];
+  size?: number;
+  tilt?: boolean;
+  onCardPress?: (card: Card) => void;
+}) {
   return (
     <View style={styles.cardsRow}>
-      {cards.map((card, i) => (
-        <View key={i} style={i > 0 ? styles.overlap : undefined}>
+      {cards.map((card, i) => {
+        const view = (
           <CardView
             rank={card.rank}
             suit={card.suit}
             size={size}
             rotate={tilt ? (i === 0 ? -3 : 3) : 0}
           />
-        </View>
-      ))}
+        );
+        return (
+          <View key={i} style={i > 0 ? styles.overlap : undefined}>
+            {onCardPress ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Valor de la carta ${card.rank}`}
+                onPress={() => onCardPress(card)}
+              >
+                {view}
+              </Pressable>
+            ) : (
+              view
+            )}
+          </View>
+        );
+      })}
     </View>
+  );
+}
+
+function CardHint({ card }: { card: Card }) {
+  const value = valueOf(card);
+  return (
+    <Text
+      style={[
+        styles.cardHint,
+        value > 0 && styles.valuePos,
+        value < 0 && styles.valueNeg,
+      ]}
+      accessibilityLiveRegion="polite"
+    >
+      {card.rank} vale {fmtSigned(value)}
+    </Text>
   );
 }
 
@@ -181,6 +224,7 @@ function PairDrill({ seed, pair, skillOverride, lessonIdFor }: { seed: number; p
   const [times, setTimes] = useState<number[]>([]);
   const [wrong, setWrong] = useState(false);
   const [done, setDone] = useState(false);
+  const [hint, setHint] = useState<Card | null>(null);
 
   useEffect(() => {
     if (!done || finishedRef.current) return;
@@ -195,6 +239,7 @@ function PairDrill({ seed, pair, skillOverride, lessonIdFor }: { seed: number; p
   const advance = () => {
     reset();
     setWrong(false);
+    setHint(null);
     if (index + 1 >= exercises.length) setDone(true);
     else setIndex(index + 1);
   };
@@ -253,7 +298,8 @@ function PairDrill({ seed, pair, skillOverride, lessonIdFor }: { seed: number; p
         ) : (
           <>
             <Text style={styles.question}>{pair ? '¿Cuánto suman?' : '¿Cuánto vale?'}</Text>
-            <CardsRow cards={cards} size={160} />
+            <CardsRow cards={cards} size={160} onCardPress={setHint} />
+            {hint ? <CardHint card={hint} /> : <Text style={styles.tapHint}>Toca una carta para ver su valor</Text>}
           </>
         )}
       </Felt>
@@ -270,6 +316,27 @@ function PairDrill({ seed, pair, skillOverride, lessonIdFor }: { seed: number; p
         </View>
       )}
     </View>
+  );
+}
+
+function GuideSheet({ ex, visible, onClose }: { ex: StrategyExercise; visible: boolean; onClose: () => void }) {
+  const highlight = useMemo(() => cellForHand(ex.hand, ex.dealerUp), [ex]);
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable accessibilityLabel="Cerrar guía" onPress={onClose} style={styles.sheetBackdrop}>
+        <Pressable onPress={() => undefined} style={styles.sheetPanel}>
+          <View style={styles.sheetHead}>
+            <Text style={styles.sheetTitle}>Guía de estrategia</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" onPress={onClose} style={styles.sheetClose}>
+              <Text style={styles.sheetCloseText}>✕</Text>
+            </Pressable>
+          </View>
+          <ScrollView showsVerticalScrollIndicator={false}>
+            <StrategyTable compact highlight={highlight} />
+          </ScrollView>
+        </Pressable>
+      </Pressable>
+    </Modal>
   );
 }
 
@@ -291,6 +358,8 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
   const [times, setTimes] = useState<number[]>([]);
   const [wrong, setWrong] = useState(false);
   const [done, setDone] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
+  const [assisted, setAssisted] = useState(false);
 
   useEffect(() => {
     if (!done || finishedRef.current) return;
@@ -321,6 +390,8 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
   const advance = () => {
     reset();
     setWrong(false);
+    setAssisted(false);
+    setShowGuide(false);
     if (index + 1 >= exercises.length) setDone(true);
     else setIndex(index + 1);
   };
@@ -329,10 +400,12 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
     const ms = elapsed();
     setTimes((t) => [...t, ms]);
     recordItem(skillOverride ?? 'estrategia', action === ex.answer, ms);
-    recordSrsReview(srsKey(ex.hand, ex.dealerUp), action === ex.answer, ms);
+    // Con guía la jugada cuenta para la maestría, pero el SRS la registra como fallo.
+    recordSrsReview(srsKey(ex.hand, ex.dealerUp), !assisted && action === ex.answer, ms);
     if (action === ex.answer) {
       setCorrect((c) => c + 1);
-      advance();
+      if (assisted) setWrong(true);
+      else advance();
     } else {
       setWrong(true);
     }
@@ -372,13 +445,22 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
       {wrong ? (
         <>
           <ErrorBanner
-            title={`✕ Era ${ACTION_LABELS[ex.answer]}`}
+            title={assisted ? `Con guía · Era ${ACTION_LABELS[ex.answer]}` : `✕ Era ${ACTION_LABELS[ex.answer]}`}
             body={`${label} contra ${ex.dealerUp.rank}: ${ACTION_LABELS[ex.answer].toLowerCase()}.`}
           />
+          <Button label="Ver en la tabla" onPress={() => setShowGuide(true)} />
           <Button label="Seguir" onPress={advance} />
         </>
       ) : (
         <View style={styles.actionButtons}>
+          <ChoiceButton
+            label="Ver guía"
+            flex={0}
+            onPress={() => {
+              setAssisted(true);
+              setShowGuide(true);
+            }}
+          />
           {rows.map((row) => (
             <View key={row.join()} style={styles.optionsRow}>
               {row.map((action) => (
@@ -399,6 +481,7 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
           />
         </View>
       )}
+      <GuideSheet ex={ex} visible={showGuide} onClose={() => setShowGuide(false)} />
     </View>
   );
 }
@@ -420,6 +503,7 @@ function SequenceDrill({ seed, len = 5, skillOverride, lessonIdFor }: { seed: nu
   const [guess, setGuess] = useState(0);
   const [wrong, setWrong] = useState(false);
   const [done, setDone] = useState(false);
+  const [hint, setHint] = useState<Card | null>(null);
 
   useEffect(() => {
     if (!done || finishedRef.current) return;
@@ -434,6 +518,7 @@ function SequenceDrill({ seed, len = 5, skillOverride, lessonIdFor }: { seed: nu
     reset();
     setGuess(0);
     setWrong(false);
+    setHint(null);
     if (index + 1 >= exercises.length) setDone(true);
     else setIndex(index + 1);
   };
@@ -458,9 +543,17 @@ function SequenceDrill({ seed, len = 5, skillOverride, lessonIdFor }: { seed: nu
         <Text style={styles.question}>Suma sin parar</Text>
         <View style={styles.sequenceRow}>
           {ex.cards.map((card, i) => (
-            <CardView key={i} rank={card.rank} suit={card.suit} size={cardSize} rotate={i % 2 === 0 ? -2 : 2} />
+            <Pressable
+              key={i}
+              accessibilityRole="button"
+              accessibilityLabel={`Valor de la carta ${card.rank}`}
+              onPress={() => setHint(card)}
+            >
+              <CardView rank={card.rank} suit={card.suit} size={cardSize} rotate={i % 2 === 0 ? -2 : 2} />
+            </Pressable>
           ))}
         </View>
+        {hint ? <CardHint card={hint} /> : <Text style={styles.tapHint}>Toca una carta para ver su valor</Text>}
       </Felt>
       {wrong ? (
         <>
@@ -780,4 +873,29 @@ const styles = StyleSheet.create({
   resultPanelTitle: { color: colors.cream, fontSize: 20, fontWeight: '700', textAlign: 'center' },
   resultAnswer: { color: colors.cream, fontSize: 34, fontWeight: '900', textAlign: 'center', marginTop: 12 },
   resultLine: { color: colors.cream, fontSize: 18, textAlign: 'center' },
+  cardHint: { color: colors.cream, fontSize: 24, fontWeight: '800', textAlign: 'center', marginTop: 14 },
+  tapHint: { color: colors.muted, fontSize: 15, textAlign: 'center', marginTop: 14 },
+  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(3, 6, 20, 0.72)', justifyContent: 'flex-end' },
+  sheetPanel: {
+    backgroundColor: colors.night,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderWidth: 1,
+    borderColor: colors.feltBorder,
+    padding: 16,
+    paddingBottom: 28,
+    maxHeight: '82%',
+    gap: 12,
+  },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  sheetTitle: { color: colors.cream, fontSize: 22, fontWeight: '800' },
+  sheetClose: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: colors.nightRaised,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sheetCloseText: { color: colors.cream, fontSize: 18, fontWeight: '700' },
 });

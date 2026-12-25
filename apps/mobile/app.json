@@ -41,7 +41,8 @@
           "icon": "./assets/notification-icon.png",
           "color": "#F5B826"
         }
-      ]
+      ],
+      "expo-font"
     ]
   }
 }

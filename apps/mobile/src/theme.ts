@@ -24,6 +24,12 @@ export const colors = {
   splitCell: '#C9A8F7',
 } as const;
 
+export const fonts = {
+  display: 'PlayfairDisplay_700Bold',
+  body: 'Inter_400Regular',
+  bodyMedium: 'Inter_600SemiBold',
+} as const;
+
 export const spacing = {
   xs: 4,
   sm: 8,

@@ -3,8 +3,8 @@
   "unitId": "u1-hilo",
   "title": "La cuenta corrida",
   "theory": [
-    "Suma cada carta en orden: +1, 0 o −1, sin detenerte.",
-    "Con Hi-Lo, al acabar el mazo la cuenta vuelve a 0."
+    "Suma cada carta en orden: **+1, 0 o −1**, sin detenerte.",
+    "Con Hi-Lo, al acabar el mazo **la cuenta vuelve a 0**."
   ],
   "exercises": [
     {

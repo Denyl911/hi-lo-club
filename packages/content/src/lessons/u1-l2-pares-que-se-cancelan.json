@@ -3,8 +3,8 @@
   "unitId": "u1-hilo",
   "title": "Pares que se cancelan",
   "theory": [
-    "Un +1 y un −1 se cancelan: el par vale 0.",
-    "Respuestas posibles: −2, −1, 0, +1 y +2."
+    "Un **+1 y un −1 se cancelan**: el par vale 0.",
+    "Respuestas posibles: **−2, −1, 0, +1 y +2**."
   ],
   "exercises": [
     {

@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, Text, View, StyleSheet } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CardBack } from '../src/components/Card';
 import { useProgress } from '../src/store';
@@ -11,6 +11,7 @@ interface Node {
   label: string;
   state: NodeState;
   lessonId?: string;
+  lockedHint?: string;
 }
 
 interface Section {
@@ -19,7 +20,11 @@ interface Section {
   nodes: Node[];
 }
 
-const locked = (label: string): Node => ({ label, state: 'locked' });
+const locked = (label: string, lockedHint = 'Esta sección aún no está disponible.'): Node => ({
+  label,
+  state: 'locked',
+  lockedHint,
+});
 
 const STATIC_SECTIONS: Section[] = [
   {
@@ -77,10 +82,15 @@ function NodeTile({ node, onOpen }: { node: Node; onOpen: (lessonId: string) => 
     );
   }
   return (
-    <View style={styles.nodeWrap} accessibilityLabel={node.label}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${node.label}: bloqueado`}
+      onPress={() => Alert.alert('Bloqueado', node.lockedHint ?? 'Completa primero el paso anterior.')}
+      style={styles.nodeWrap}
+    >
       {inner}
       <Text style={styles.nodeLabel}>{node.label}</Text>
-    </View>
+    </Pressable>
   );
 }
 
@@ -95,10 +105,10 @@ export default function CaminoScreen() {
     { label: 'Cuándo', id: 'u0-l2-cuando-funciona' },
   ];
   let unlockedAntes = true;
-  const antesNodes: Node[] = antesChain.map((item) => {
+  const antesNodes: Node[] = antesChain.map((item, i) => {
     const done = completedLessons.includes(item.id);
     const node: Node = !unlockedAntes
-      ? locked(item.label)
+      ? locked(item.label, `Termina antes «${antesChain[i - 1]!.label}» para desbloquear esto.`)
       : done
         ? { label: item.label, state: 'done', lessonId: item.id }
         : { label: item.label, state: 'current', lessonId: item.id };
@@ -113,10 +123,10 @@ export default function CaminoScreen() {
     { label: 'Mazo', skill: 'mazo', lessonId: 'u1-l4-cuenta-el-mazo' },
   ];
   let unlocked = true;
-  const nodes: Node[] = chain.map((item) => {
+  const nodes: Node[] = chain.map((item, i) => {
     const done = isSkillDone(mastery[item.skill]);
     const node: Node = !unlocked
-      ? locked(item.label)
+      ? locked(item.label, `Domina antes «${chain[i - 1]!.label}» para desbloquear esto.`)
       : done
         ? { label: item.label, state: 'done', lessonId: item.lessonId }
         : { label: item.label, state: 'current', lessonId: item.lessonId };
@@ -133,10 +143,10 @@ export default function CaminoScreen() {
     { label: 'Rendirse', skill: 'est-rendirse', lessonId: 'u2-l4-rendirse' },
   ];
   let unlockedEst = true;
-  const estNodes: Node[] = estChain.map((item) => {
+  const estNodes: Node[] = estChain.map((item, i) => {
     const done = isSkillDone(mastery[item.skill]);
     const node: Node = !unlockedEst
-      ? locked(item.label)
+      ? locked(item.label, `Domina antes «${estChain[i - 1]!.label}» para desbloquear esto.`)
       : done
         ? { label: item.label, state: 'done', lessonId: item.lessonId }
         : { label: item.label, state: 'current', lessonId: item.lessonId };

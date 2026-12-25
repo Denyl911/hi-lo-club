@@ -3,9 +3,9 @@
   "unitId": "u0-antes-de-empezar",
   "title": "Qué es contar cartas",
   "theory": [
-    "Contar es sumar las cartas vistas: 2-6 suman +1, 7-9 valen 0, 10-A restan −1.",
-    "Con Hi-Lo, un mazo completo suma 0: lo que queda se compensa.",
-    "Tu primera carta: di su valor enseguida, sin pensarlo."
+    "Contar es sumar las cartas vistas: **2-6 suman +1, 7-9 valen 0, 10-A restan −1**.",
+    "Con Hi-Lo, un **mazo completo suma 0**: lo que queda se compensa.",
+    "Tu primera carta: **di su valor enseguida**, sin pensarlo."
   ],
   "exercises": [
     {
