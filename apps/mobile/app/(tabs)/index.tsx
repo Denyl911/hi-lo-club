@@ -20,7 +20,7 @@ export default function TodayScreen() {
 
   const streak = streakDays(daily, goalXp);
   const todayXp = daily[todayKey()] ?? 0;
-  const secuencia: Array<{ label: string; skill: 'valores' | 'pares' | 'mazo' }> = [
+  const secuencia: { label: string; skill: 'valores' | 'pares' | 'mazo' }[] = [
     { label: 'Valores', skill: 'valores' },
     { label: 'Pares', skill: 'pares' },
     { label: 'Cuenta', skill: 'mazo' },

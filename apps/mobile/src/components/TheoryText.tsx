@@ -9,7 +9,7 @@ import type { TheorySegment } from '../theory';
  * no colorear el guion de los rangos («2-6»).
  */
 function BoldChunk({ text }: { text: string }) {
-  const parts: Array<{ text: string; signed?: '+' | '−' }> = [];
+  const parts: { text: string; signed?: '+' | '−' }[] = [];
   const re = /(\+\d+|−\d+)/g;
   let last = 0;
   let match: RegExpExecArray | null;

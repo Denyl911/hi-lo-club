@@ -4,13 +4,13 @@ import { Felt } from '../src/components/ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts } from '../src/theme';
 
-const GROUPS: Array<{ ranks: string[]; value: string; color: string }> = [
+const GROUPS: { ranks: string[]; value: string; color: string }[] = [
   { ranks: ['2', '3', '4', '5', '6'], value: '+1', color: colors.positive },
   { ranks: ['7', '8', '9'], value: '0', color: colors.cardFace },
   { ranks: ['10', 'J', 'Q', 'K', 'A'], value: '−1', color: colors.negativeSoft },
 ];
 
-const OTHERS: Array<{ id: SystemId; name: string; desc: string }> = [
+const OTHERS: { id: SystemId; name: string; desc: string }[] = [
   { id: 'ko', name: 'KO', desc: 'Sin cuenta verdadera' },
   { id: 'omega2', name: 'Omega II', desc: 'Valores dobles' },
   { id: 'wong-halves', name: 'Wong Halves', desc: 'Valores con medios' },
@@ -43,7 +43,7 @@ export default function SistemasScreen() {
           </View>
         ))}
         <Text style={styles.hiloNote}>
-          {Object.values(hilo.values).filter((v) => v === 1).length} cartas +1 · balanceado
+          {Object.values(hilo.values).filter((v) => v === 1).length} rangos valen +1 · un mazo completo suma 0
         </Text>
       </Felt>
 

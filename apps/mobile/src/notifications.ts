@@ -1,11 +1,20 @@
-import * as Notifications from 'expo-notifications';
+import {
+  AndroidImportance,
+  SchedulableTriggerInputTypes,
+  cancelScheduledNotificationAsync,
+  getPermissionsAsync,
+  requestPermissionsAsync,
+  scheduleNotificationAsync,
+  setNotificationChannelAsync,
+  setNotificationHandler,
+} from 'expo-notifications';
 import { Platform } from 'react-native';
 
 const CHANNEL_ID = 'recordatorios';
 const REMINDER_ID = 'recordatorio-diario';
 const HOUR = 20;
 
-Notifications.setNotificationHandler({
+setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
     shouldShowBanner: true,
@@ -22,28 +31,28 @@ interface ReminderState {
 
 async function ensureChannel() {
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+    await setNotificationChannelAsync(CHANNEL_ID, {
       name: 'Recordatorio diario',
-      importance: Notifications.AndroidImportance.DEFAULT,
+      importance: AndroidImportance.DEFAULT,
     });
   }
 }
 
 async function cancelReminder() {
-  await Notifications.cancelScheduledNotificationAsync(REMINDER_ID).catch(() => undefined);
+  await cancelScheduledNotificationAsync(REMINDER_ID).catch(() => undefined);
 }
 
 async function scheduleReminder({ hasDueCards }: ReminderState) {
-  await Notifications.scheduleNotificationAsync({
+  await scheduleNotificationAsync({
     identifier: REMINDER_ID,
     content: {
       title: 'Hi-Lo Club',
       body: hasDueCards
-        ? 'Tienes repasos pendientes: tu sesión de hoy son 3 minutos.'
-        : 'Tu sesión de hoy son 3 minutos.',
+        ? 'Tienes repasos pendientes. Tu sesión de hoy dura 3 minutos.'
+        : 'Tu sesión de hoy dura 3 minutos.',
     },
     trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.DAILY,
+      type: SchedulableTriggerInputTypes.DAILY,
       hour: HOUR,
       minute: 0,
       ...(Platform.OS === 'android' ? { channelId: CHANNEL_ID } : {}),
@@ -63,7 +72,7 @@ export async function syncDailyReminder(state: ReminderState): Promise<void> {
       await cancelReminder();
       return;
     }
-    const { status } = await Notifications.getPermissionsAsync();
+    const { status } = await getPermissionsAsync();
     if (status !== 'granted') return;
     await cancelReminder();
     await scheduleReminder(state);
@@ -77,7 +86,7 @@ export async function requestPermissionAndSync(state: ReminderState): Promise<vo
   if (Platform.OS === 'web') return;
   try {
     await ensureChannel();
-    const { status } = await Notifications.requestPermissionsAsync();
+    const { status } = await requestPermissionsAsync();
     if (status !== 'granted' || state.goalMetToday) return;
     await cancelReminder();
     await scheduleReminder(state);

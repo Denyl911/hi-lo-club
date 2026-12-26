@@ -111,7 +111,7 @@ export default function CaminoScreen() {
   const antesNodes: Node[] = antesChain.map((item, i) => {
     const done = completedLessons.includes(item.id);
     const node: Node = !unlockedAntes
-      ? locked(item.label, `Termina antes «${antesChain[i - 1]!.label}» para desbloquear esto.`)
+      ? locked(item.label, `Termina antes «${antesChain[i - 1]!.label}» para desbloquear «${item.label}».`)
       : done
         ? { label: item.label, state: 'done', lessonId: item.id }
         : { label: item.label, state: 'current', lessonId: item.id };
@@ -119,7 +119,7 @@ export default function CaminoScreen() {
     return node;
   });
 
-  const chain: Array<{ label: string; skill: Skill; lessonId: string }> = [
+  const chain: { label: string; skill: Skill; lessonId: string }[] = [
     { label: 'Valores', skill: 'valores', lessonId: 'u1-l1-valores' },
     { label: 'Pares', skill: 'pares', lessonId: 'u1-l2-pares-que-se-cancelan' },
     { label: 'Corrida', skill: 'corrida', lessonId: 'u1-l3-cuenta-corrida' },
@@ -129,7 +129,7 @@ export default function CaminoScreen() {
   const nodes: Node[] = chain.map((item, i) => {
     const done = isSkillDone(mastery[item.skill]);
     const node: Node = !unlocked
-      ? locked(item.label, `Domina antes «${chain[i - 1]!.label}» para desbloquear esto.`)
+      ? locked(item.label, `Domina antes «${chain[i - 1]!.label}» para desbloquear «${item.label}».`)
       : done
         ? { label: item.label, state: 'done', lessonId: item.lessonId }
         : { label: item.label, state: 'current', lessonId: item.lessonId };
@@ -139,7 +139,7 @@ export default function CaminoScreen() {
   const doneCount = nodes.filter((n) => n.state === 'done').length;
   const antesDone = antesNodes.filter((n) => n.state === 'done').length;
 
-  const estChain: Array<{ label: string; skill: Skill; lessonId: string }> = [
+  const estChain: { label: string; skill: Skill; lessonId: string }[] = [
     { label: 'Duros', skill: 'est-duros', lessonId: 'u2-l1-duros' },
     { label: 'Suaves', skill: 'est-suaves', lessonId: 'u2-l2-suaves' },
     { label: 'Pares', skill: 'est-pares', lessonId: 'u2-l3-pares' },
@@ -149,7 +149,7 @@ export default function CaminoScreen() {
   const estNodes: Node[] = estChain.map((item, i) => {
     const done = isSkillDone(mastery[item.skill]);
     const node: Node = !unlockedEst
-      ? locked(item.label, `Domina antes «${estChain[i - 1]!.label}» para desbloquear esto.`)
+      ? locked(item.label, `Domina antes «${estChain[i - 1]!.label}» para desbloquear «${item.label}».`)
       : done
         ? { label: item.label, state: 'done', lessonId: item.lessonId }
         : { label: item.label, state: 'current', lessonId: item.lessonId };

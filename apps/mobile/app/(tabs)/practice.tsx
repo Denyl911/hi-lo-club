@@ -18,7 +18,7 @@ interface Mode {
   srs?: boolean;
 }
 
-const WEAK_SPOTS: Array<{ skill: 'valores' | 'pares' | 'mazo' | 'estrategia'; type: ExerciseType; title: string }> = [
+const WEAK_SPOTS: { skill: 'valores' | 'pares' | 'mazo' | 'estrategia'; type: ExerciseType; title: string }[] = [
   { skill: 'valores', type: 'value-rapid', title: 'Valor relámpago' },
   { skill: 'pares', type: 'cancel-pair', title: 'Cancela el par' },
   { skill: 'mazo', type: 'count-shoe', title: 'Cuenta el mazo' },

@@ -225,7 +225,7 @@ function PairDrill({ seed, pair, skillOverride, lessonIdFor }: { seed: number; p
   const finishDrill = useProgress((s) => s.finishDrill);
   const finishedRef = useRef(false);
   const skill: Skill = skillOverride ?? (pair ? 'pares' : 'valores');
-  const startedAt = useRef(Date.now());
+  const [startedAt] = useState(() => ({ current: Date.now() }));
   const { elapsed, reset } = useTimer(startedAt);
   const [exercises] = useState(() =>
     generateExercises(pair ? 'cancel-pair' : 'value-rapid', { seed, decks: 6 }, 10),
@@ -242,7 +242,7 @@ function PairDrill({ seed, pair, skillOverride, lessonIdFor }: { seed: number; p
     finishedRef.current = true;
     const avgMs = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
     finishDrill(pair ? 'cancel-pair' : 'value-rapid', { correct, total: exercises.length, avgMs }, correct === exercises.length, lessonIdFor?.(correct, exercises.length, avgMs));
-  }, [done]);
+  }, [done, correct, exercises.length, finishDrill, lessonIdFor, pair, times]);
 
   const ex = exercises[index] as CancelPairExercise | ValueRapidExercise;
   const cards: Card[] = pair ? (ex as CancelPairExercise).cards : [(ex as ValueRapidExercise).card];
@@ -273,7 +273,7 @@ function PairDrill({ seed, pair, skillOverride, lessonIdFor }: { seed: number; p
         correct={correct}
         total={exercises.length}
         timesMs={times}
-        panelTitle={correct === exercises.length ? 'Sin fallos' : 'Volverá mañana'}
+        panelTitle={correct === exercises.length ? 'Sin fallos' : 'Con fallos'}
         panelBody={
           <>
             <CardsRow cards={cards} size={120} />
@@ -359,7 +359,7 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
   const finishDrill = useProgress((s) => s.finishDrill);
   const srsCards = useProgress((s) => s.srsCards);
   const finishedRef = useRef(false);
-  const startedAt = useRef(Date.now());
+  const [startedAt] = useState(() => ({ current: Date.now() }));
   const { elapsed, reset } = useTimer(startedAt);
   const [exercises, setExercises] = useState<StrategyExercise[]>(() => {
     if (srsMode) return dueSrsKeys(srsCards).slice(0, 10).map(exerciseFromSrsKey);
@@ -378,7 +378,7 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
     finishedRef.current = true;
     const avgMs = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
     finishDrill('strategy', { correct, total: exercises.length, avgMs }, correct === exercises.length, lessonIdFor?.(correct, exercises.length, avgMs));
-  }, [done]);
+  }, [done, correct, exercises.length, finishDrill, lessonIdFor, times]);
 
   if (exercises.length === 0) {
     return (
@@ -386,7 +386,7 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
         <DrillHeader done={0} total={0} onClose={() => router.back()} />
         <Felt>
           <Text style={styles.question}>Sin repasos pendientes</Text>
-          <Text style={styles.resultLine}>Las jugadas que falles o tardes volverán aquí a su hora.</Text>
+          <Text style={styles.resultLine}>Si fallas o tardas en responder, la jugada volverá aquí para repasar.</Text>
         </Felt>
         <Button
           label="Serie de estrategia"
@@ -429,7 +429,7 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
         correct={correct}
         total={exercises.length}
         timesMs={times}
-        panelTitle={`Era ${ACTION_LABELS[ex.answer]}`}
+        panelTitle={`Última jugada: era ${ACTION_LABELS[ex.answer].toLowerCase()}`}
         panelBody={<CardsRow cards={ex.hand} size={120} />}
       />
     );
@@ -444,7 +444,7 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
     <View style={styles.screen}>
       <DrillHeader done={index + 1} total={exercises.length} onClose={() => router.back()} />
       <Felt>
-        <Text style={styles.handCaption}>Dealer</Text>
+        <Text style={styles.handCaption}>Crupier</Text>
         <View style={styles.dealerRow}>
           <CardView rank={ex.dealerUp.rank} suit={ex.dealerUp.suit} size={98} />
           <View style={styles.overlapSmall}>
@@ -504,7 +504,7 @@ function SequenceDrill({ seed, len = 5, skillOverride, lessonIdFor }: { seed: nu
   const recordItem = useProgress((s) => s.recordItem);
   const finishDrill = useProgress((s) => s.finishDrill);
   const finishedRef = useRef(false);
-  const startedAt = useRef(Date.now());
+  const [startedAt] = useState(() => ({ current: Date.now() }));
   const { elapsed, reset } = useTimer(startedAt);
   const [exercises] = useState(() =>
     generateExercises('count-sequence', { seed, decks: 6, sequenceLength: len }, 5),
@@ -522,7 +522,7 @@ function SequenceDrill({ seed, len = 5, skillOverride, lessonIdFor }: { seed: nu
     finishedRef.current = true;
     const avgMs = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
     finishDrill('count-sequence', { correct, total: exercises.length, avgMs }, correct === exercises.length, lessonIdFor?.(correct, exercises.length, avgMs));
-  }, [done]);
+  }, [done, correct, exercises.length, finishDrill, lessonIdFor, times]);
 
   const ex = exercises[index] as CountSequenceExercise;
 
@@ -541,7 +541,7 @@ function SequenceDrill({ seed, len = 5, skillOverride, lessonIdFor }: { seed: nu
         correct={correct}
         total={exercises.length}
         timesMs={times}
-        panelTitle={correct === exercises.length ? 'Sin fallos' : 'Volverá mañana'}
+        panelTitle={correct === exercises.length ? 'Sin fallos' : 'Con fallos'}
         panelBody={<Text style={styles.resultLine}>Última cuenta: {fmtSigned(ex.answer)}</Text>}
       />
     );
@@ -631,7 +631,7 @@ function ShoeDrill({ seed, skillOverride, lessonIdFor }: { seed: number } & Less
         panelTitle={ok ? 'Cuenta exacta' : `La cuenta era ${fmtSigned(ex.answer)}`}
         panelBody={
           <Text style={styles.resultLine}>
-            La oculta era {ex.hiddenCard.rank} ({fmtSigned(valueOf(ex.hiddenCard))})
+            La carta oculta era {ex.hiddenCard.rank} ({fmtSigned(valueOf(ex.hiddenCard))})
           </Text>
         }
       />
@@ -684,7 +684,7 @@ function RoundDrill({ seed, skillOverride, lessonIdFor }: { seed: number } & Les
   const recordItem = useProgress((s) => s.recordItem);
   const finishDrill = useProgress((s) => s.finishDrill);
   const finishedRef = useRef(false);
-  const startedAt = useRef(Date.now());
+  const [startedAt] = useState(() => ({ current: Date.now() }));
   const { elapsed, reset } = useTimer(startedAt);
   const [exercises] = useState(() => generateExercises('count-round', { seed, decks: 6 }, 5));
   const [index, setIndex] = useState(0);
@@ -698,7 +698,7 @@ function RoundDrill({ seed, skillOverride, lessonIdFor }: { seed: number } & Les
     finishedRef.current = true;
     const avgMs = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
     finishDrill('count-round', { correct, total: exercises.length, avgMs }, correct === exercises.length, lessonIdFor?.(correct, exercises.length, avgMs));
-  }, [phase]);
+  }, [phase, correct, exercises.length, finishDrill, lessonIdFor, times]);
 
   const ex = exercises[index] as CountRoundExercise;
   const wasRight = guess === ex.answerAfterUp;
@@ -719,10 +719,10 @@ function RoundDrill({ seed, skillOverride, lessonIdFor }: { seed: number } & Les
         correct={correct}
         total={exercises.length}
         timesMs={times}
-        panelTitle={correct === exercises.length ? 'Sin fallos' : 'Volverá mañana'}
+        panelTitle={correct === exercises.length ? 'Sin fallos' : 'Con fallos'}
         panelBody={
           <Text style={styles.resultLine}>
-            Última cuenta: {fmtSigned(ex.answer)} (con la oculta)
+            Última cuenta: {fmtSigned(ex.answer)} (con la carta oculta)
           </Text>
         }
       />
@@ -751,7 +751,7 @@ function RoundDrill({ seed, skillOverride, lessonIdFor }: { seed: number } & Les
       <DrillHeader done={index + 1} total={exercises.length} onClose={() => router.back()} />
       <Felt>
         {dealer}
-        <Text style={styles.handCaption}>Dealer</Text>
+        <Text style={styles.handCaption}>Crupier</Text>
         {phase === 'observe' && <Text style={styles.question}>Observa y cuenta</Text>}
         {phase === 'answer' && <Text style={styles.question}>¿Cuánto llevas?</Text>}
         {phase === 'reveal' && (
@@ -785,7 +785,7 @@ function RoundDrill({ seed, skillOverride, lessonIdFor }: { seed: number } & Les
           <ErrorBanner
             ok={wasRight}
             title={`Era ${fmtSigned(ex.answerAfterUp)}`}
-            body={`La oculta vale ${fmtSigned(valueOf(ex.dealerHole))}. Total final ${fmtSigned(ex.answer)}.`}
+            body={`La carta oculta vale ${fmtSigned(valueOf(ex.dealerHole))}. Total final ${fmtSigned(ex.answer)}.`}
           />
           <Button label="Seguir" onPress={advance} />
         </>

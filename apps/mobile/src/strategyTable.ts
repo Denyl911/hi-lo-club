@@ -10,7 +10,7 @@ export interface StrategyCellRef {
 
 export const HEADER = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'A'];
 
-export const TABLES: Record<StrategyTab, Array<[string, string[]]>> = {
+export const TABLES: Record<StrategyTab, [string, string[]][]> = {
   Duros: [
     ['5–8', Array(10).fill('H')],
     ['9', ['H', 'D', 'D', 'D', 'D', 'H', 'H', 'H', 'H', 'H']],

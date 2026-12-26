@@ -1,23 +1,25 @@
 # Hi-Lo Club
 
-Juego móvil para aprender a contar cartas en blackjack: sesiones de 3–5 minutos,
-dominio medido por ejercicio y repaso espaciado (FSRS). App educativa, fichas
+Juego móvil para aprender a contar cartas en blackjack. Las sesiones duran
+3–5 minutos. El progreso se mide ejercicio a ejercicio (precisión y velocidad)
+y el repaso es repetición espaciada (FSRS). Es una app educativa: fichas
 ficticias, sin dinero real ni enlaces a casinos.
 
 ## Descargar
 
 APK pre-alfa en [GitHub Releases](https://github.com/Denyl911/hi-lo-club/releases)
-(`v0.1.0-prealpha`). Solo Android; iOS sin probar por ahora. El APK pre-alfa
-usa firma de depuración local (instalable, pero habrá que desinstalarlo
-cuando exista la firma oficial de release).
+(`v0.1.0-prealpha`). Solo Android (iOS no está probado). Lleva firma de
+depuración local: se instala sin problemas, pero tendrás que desinstalarlo
+cuando publiquemos la versión firmada oficialmente.
 
-## Qué hay
+## Qué incluye
 
 - **Motor** (`packages/engine`): Hi-Lo, KO, Omega II y Wong Halves; zapato con
   semilla, cuenta verdadera con floor, estrategia básica 4–8 mazos, desviaciones
   Illustrious 18 + Fab 4 (Hi-Lo), generador de drills, maestría y FSRS-6.
 - **Contenido** (`packages/content`): 10 lecciones (Unidades 0–2) en JSON con
-  esquema Zod estricto; teoría ≤15 palabras, skill y maestría por ejercicio.
+  esquema Zod estricto; teoría de hasta 15 palabras por tarjeta y un skill
+  con su maestría por ejercicio.
 - **App** (`apps/mobile`): Expo + Expo Router, 4 pestañas (Hoy, Práctica, Guía,
   Perfil), onboarding, Camino con drills conectados al motor, repaso SRS de
   tarjetas vencidas, persistencia local, recordatorio diario 20:00 y
@@ -49,7 +51,7 @@ cd apps/mobile && bun run export:web
 
 Build release local (JDK 17): `bunx expo prebuild --platform android`, luego
 `./gradlew assembleRelease` en `apps/mobile/android`
-(`android/` es generado por CNG y no se commitea).
+(`android/` lo genera CNG; no se guarda en el repositorio).
 
 ## Límites conocidos
 

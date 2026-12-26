@@ -78,7 +78,7 @@ export default function ProfileScreen() {
         {[
           [String(streak), streak === 1 ? 'día de racha' : 'días de racha'],
           [shoeSeconds !== undefined ? `${shoeSeconds} s` : '—', 'mejor mazo'],
-          [pairAvg, 'por par'],
+          [pairAvg, 'tiempo por par'],
         ].map(([value, label]) => (
           <View key={label} style={styles.stat}>
             <Text style={styles.statValue}>{value}</Text>
@@ -108,7 +108,7 @@ export default function ProfileScreen() {
         <View style={{ flex: 1 }}>
           <Text style={styles.systemLabel}>Compartir métricas anónimas</Text>
           <Text style={styles.privacyNote}>
-            Solo contadores locales (sesiones, drills, lecciones). No salen del dispositivo todavía.
+            Solo contadores guardados en este dispositivo (sesiones, drills y lecciones). Nada se comparte por ahora.
           </Text>
           {telemetryOptIn && (
             <Text style={styles.privacyNote}>

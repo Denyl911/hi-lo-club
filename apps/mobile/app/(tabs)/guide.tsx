@@ -12,9 +12,9 @@ export default function GuideScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Text style={styles.title}>Guía</Text>
-        <Text style={styles.hint}>Toca una celda para ver la jugada; toca la leyenda para resaltar un tipo de jugada.</Text>
+        <Text style={styles.hint}>Toca una celda para ver la jugada; toca la leyenda para resaltar todas las celdas con esa jugada.</Text>
         <StrategyTable />
-        <Text style={styles.note}>4–8 mazos, S17, DAS, rendición tardía</Text>
+        <Text style={styles.note}>Para 4–8 mazos: S17 es que el crupier se planta con 17 suave y DAS, que puedes doblar tras dividir. Hay rendición tardía.</Text>
       </ScrollView>
     </View>
   );

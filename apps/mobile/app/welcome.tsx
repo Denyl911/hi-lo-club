@@ -32,8 +32,8 @@ const SLIDES: Slide[] = [
   {
     icon: 'zap',
     eyebrow: 'Práctica',
-    title: 'Drills a tu medida',
-    body: 'Entrena tu punto débil y repasa solo las jugadas que ya toca repetir.',
+    title: 'Tu punto débil, primero',
+    body: 'Empieza por el drill que peor dominas y repasa las jugadas pendientes.',
   },
   {
     icon: 'book-open',

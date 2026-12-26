@@ -59,7 +59,7 @@ export default function GoalScreen() {
         }}
         style={styles.link}
       >
-        <Text style={styles.linkText}>Ya sé contar: hacer prueba</Text>
+        <Text style={styles.linkText}>Ya sé contar: haz la prueba</Text>
       </Pressable>
     </View>
   );

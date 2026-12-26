@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, Text, View, StyleSheet } from 'react-native';
 import { colors, fonts } from '../theme';
 import { TABLES, HEADER, type StrategyTab, type StrategyCellRef } from '../strategyTable';
@@ -35,19 +35,29 @@ interface StrategyTableProps {
 
 export function StrategyTable({ highlight, compact = false, onCellPress }: StrategyTableProps) {
   const [tab, setTab] = useState<StrategyTab>(highlight?.tab ?? 'Duros');
-  const [selected, setSelected] = useState<{ row: number; col: number } | null>(null);
+  const [selected, setSelected] = useState<{ row: number; col: number } | null>(() => {
+    if (!highlight) return null;
+    const rowIndex = TABLES[highlight.tab].findIndex(([label]) => label === highlight.row);
+    const colIndex = HEADER.indexOf(highlight.col);
+    return rowIndex >= 0 && colIndex >= 0 ? { row: rowIndex, col: colIndex } : null;
+  });
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
   const [crossRow, setCrossRow] = useState<number | null>(null);
   const [crossCol, setCrossCol] = useState<number | null>(null);
 
-  useEffect(() => {
-    if (!highlight) return;
-    setTab(highlight.tab);
-    const rows = TABLES[highlight.tab];
-    const rowIndex = rows.findIndex(([label]) => label === highlight.row);
-    const colIndex = HEADER.indexOf(highlight.col);
-    if (rowIndex >= 0 && colIndex >= 0) setSelected({ row: rowIndex, col: colIndex });
-  }, [highlight]);
+  // Ajuste durante el render (patrón oficial de React): si cambia la celda
+  // destacada, sincroniza pestaña y selección sin pasar por un efecto.
+  const [prevHighlight, setPrevHighlight] = useState(highlight);
+  if (highlight !== prevHighlight) {
+    setPrevHighlight(highlight);
+    if (highlight) {
+      setTab(highlight.tab);
+      const rows = TABLES[highlight.tab];
+      const rowIndex = rows.findIndex(([label]) => label === highlight.row);
+      const colIndex = HEADER.indexOf(highlight.col);
+      if (rowIndex >= 0 && colIndex >= 0) setSelected({ row: rowIndex, col: colIndex });
+    }
+  }
 
   const rows = TABLES[tab];
   const switchTab = (next: StrategyTab) => {
@@ -87,7 +97,7 @@ export function StrategyTable({ highlight, compact = false, onCellPress }: Strat
             <Pressable
               key={label}
               accessibilityRole="button"
-              accessibilityLabel={`Columna dealer ${label}`}
+              accessibilityLabel={`Columna del crupier ${label}`}
               accessibilityState={{ selected: crossCol === colIndex }}
               onPress={() => setCrossCol(crossCol === colIndex ? null : colIndex)}
               style={[styles.headCellFlex, crossCol === colIndex && styles.crossActive]}
@@ -143,7 +153,7 @@ export function StrategyTable({ highlight, compact = false, onCellPress }: Strat
 
       {selected && selectedCodeNow && (
         <Text style={styles.detail} accessibilityLiveRegion="polite">
-          {rows[selected.row]![0]} ({tab.toLowerCase()}) vs {HEADER[selected.col]}: {ACTION_TEXT[selectedCodeNow]}
+          {rows[selected.row]![0]} ({tab.toLowerCase()}) contra {HEADER[selected.col]}: {ACTION_TEXT[selectedCodeNow]}
         </Text>
       )}
 
