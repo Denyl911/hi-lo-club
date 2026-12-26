@@ -75,7 +75,7 @@ export default function PracticeScreen() {
             key={mode.title}
             accessibilityRole="button"
             onPress={() => (mode.srs ? playSrs() : mode.type && play(mode.type))}
-            style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+            style={styles.row}
           >
             <View style={styles.iconTile}>
               <Feather name={mode.icon} size={20} color={colors.textSecondary} />

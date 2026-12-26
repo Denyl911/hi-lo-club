@@ -16,12 +16,7 @@ export function Button({ label, onPress, disabled = false, variant = 'primary' }
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
-      style={({ pressed }) => [
-        styles.button,
-        variant === 'secondary' ? styles.secondary : styles.primary,
-        disabled && styles.disabled,
-        pressed && !disabled && styles.pressed,
-      ]}
+      style={[styles.button, variant === 'secondary' ? styles.secondary : styles.primary, disabled && styles.disabled]}
     >
       <Text style={[styles.label, variant === 'secondary' && styles.labelSecondary]}>{label}</Text>
     </Pressable>

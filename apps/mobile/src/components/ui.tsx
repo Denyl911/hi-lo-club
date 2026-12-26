@@ -25,7 +25,7 @@ export function DrillHeader({
         onPress={onClose}
         accessibilityRole="button"
         accessibilityLabel="Salir"
-        style={({ pressed }) => [styles.close, pressed && styles.pressed]}
+        style={styles.close}
       >
         <Feather name="x" size={20} color={colors.textSecondary} />
       </Pressable>
@@ -57,12 +57,7 @@ export function ChoiceButton({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
-      style={({ pressed }) => [
-        styles.choice,
-        { flex },
-        disabled && styles.choiceDisabled,
-        pressed && !disabled && styles.pressed,
-      ]}
+      style={[styles.choice, { flex }, disabled && styles.choiceDisabled]}
     >
       <Text style={[styles.choiceText, disabled && styles.choiceTextDisabled]}>{label}</Text>
     </Pressable>
