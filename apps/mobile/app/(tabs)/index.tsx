@@ -6,7 +6,9 @@ import { CardView } from '../../src/components/Card';
 import { Button } from '../../src/components/ui/Button';
 import { Felt } from '../../src/components/ui';
 import { useProgress } from '../../src/store';
-import { isSkillDone, streakDays, todayKey } from '../../src/progress';
+import { lessonsById } from '@bcg/content';
+import type { Rank, Suit } from '@bcg/engine';
+import { dueSrsKeys, isSkillDone, recommendToday, streakDays, todayKey, type Skill } from '../../src/progress';
 import { colors, fonts } from '../../src/theme';
 
 type StepState = 'done' | 'current' | 'locked';
@@ -34,11 +36,94 @@ export default function TodayScreen() {
   });
 
   const completedLessons = useProgress((s) => s.completedLessons);
-  const firstStep = completedLessons.length === 0;
+  const srsCards = useProgress((s) => s.srsCards);
+  const dueCount = dueSrsKeys(srsCards).length;
+  const rec = recommendToday({ completedLessons, mastery, dueSrsCount: dueCount });
+
+  const SKILL_LABELS: Record<Skill, string> = {
+    valores: 'Valores',
+    pares: 'Pares',
+    corrida: 'la cuenta corrida',
+    mazo: 'cuenta el mazo',
+    ronda: 'cuenta la ronda',
+    estrategia: 'la estrategia',
+    'est-duros': 'los duros',
+    'est-suaves': 'las suaves',
+    'est-pares': 'los pares de estrategia',
+    'est-rendirse': 'rendirse',
+  };
+  const DRILL_TITLES: Record<string, string> = {
+    'value-rapid': 'Valor relámpago',
+    'cancel-pair': 'Cancela el par',
+    'count-sequence': 'Cuenta corrida',
+    'count-shoe': 'Cuenta el mazo',
+    'count-round': 'Cuenta la ronda',
+    strategy: '¿Qué jugada?',
+  };
+  const title =
+    rec.kind === 'lesson'
+      ? (lessonsById.get(rec.lessonId)?.title ?? 'Siguiente lección')
+      : rec.srs
+        ? 'Repaso espaciado'
+        : (DRILL_TITLES[rec.type] ?? 'Practicar');
+  const eyebrow =
+    rec.kind === 'lesson' ? 'Siguiente paso' : rec.reason === 'due' ? 'Repaso pendiente' : rec.reason === 'blocked' ? 'Para seguir avanzando' : 'Tu punto débil';
+  const subtitle =
+    rec.kind === 'lesson'
+      ? 'Continúa el Camino'
+      : rec.reason === 'due'
+        ? dueCount === 1
+          ? '1 jugada por repasar'
+          : `${dueCount} jugadas por repasar`
+        : rec.reason === 'blocked'
+          ? `Refuerza ${SKILL_LABELS[rec.skill]} y se desbloquea el siguiente paso`
+          : `Toca ${SKILL_LABELS[rec.skill]}`;
+  const cardPair: [Rank, Suit][] =
+    rec.kind === 'lesson'
+      ? [
+          ['A', 'spades'],
+          ['K', 'hearts'],
+        ]
+      : rec.srs
+        ? [
+            ['8', 'clubs'],
+            ['8', 'diamonds'],
+          ]
+        : rec.type === 'value-rapid'
+          ? [
+              ['4', 'clubs'],
+              ['9', 'spades'],
+            ]
+          : rec.type === 'count-sequence'
+            ? [
+                ['3', 'hearts'],
+                ['9', 'clubs'],
+              ]
+            : rec.type === 'count-shoe'
+              ? [
+                  ['2', 'diamonds'],
+                  ['A', 'spades'],
+                ]
+              : rec.type === 'count-round'
+                ? [
+                    ['Q', 'diamonds'],
+                    ['4', 'clubs'],
+                  ]
+                : rec.type === 'strategy'
+                  ? [
+                      ['J', 'clubs'],
+                      ['6', 'spades'],
+                    ]
+                  : [
+                      ['K', 'spades'],
+                      ['5', 'hearts'],
+                    ];
   const play = () =>
-    firstStep
-      ? router.push({ pathname: '/lesson', params: { id: 'u0-l1-que-es-contar' } })
-      : router.push({ pathname: '/drill', params: { type: 'cancel-pair' } });
+    rec.kind === 'lesson'
+      ? router.push({ pathname: '/lesson', params: { id: rec.lessonId } })
+      : rec.srs
+        ? router.push({ pathname: '/drill', params: { type: 'strategy', srs: '1' } })
+        : router.push({ pathname: '/drill', params: { type: rec.type } });
 
   return (
     <ScrollView
@@ -57,12 +142,14 @@ export default function TodayScreen() {
 
       <Felt style={styles.hero}>
         <View style={styles.cards}>
-          <CardView rank="K" suit="spades" size={144} rotate={-8} />
+          <CardView rank={cardPair[0]![0]} suit={cardPair[0]![1]} size={144} rotate={-8} />
           <View style={styles.overlap}>
-            <CardView rank="5" suit="hearts" size={144} rotate={7} />
+            <CardView rank={cardPair[1]![0]} suit={cardPair[1]![1]} size={144} rotate={7} />
           </View>
         </View>
-        <Text style={styles.title}>{firstStep ? 'Qué es contar cartas' : 'Pares que se cancelan'}</Text>
+        <Text style={styles.eyebrow}>{eyebrow}</Text>
+        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.subtitle}>{subtitle}</Text>
       </Felt>
 
       <Button label="Jugar" onPress={play} />
@@ -111,13 +198,30 @@ const styles = StyleSheet.create({
   hero: { minHeight: 320 },
   cards: { flexDirection: 'row', alignItems: 'center' },
   overlap: { marginLeft: -20, zIndex: 1 },
+  eyebrow: {
+    color: colors.accent,
+    fontFamily: fonts.semibold,
+    fontSize: 13,
+    letterSpacing: 1.5,
+    textTransform: 'uppercase',
+    textAlign: 'center',
+    marginTop: 16,
+  },
   title: {
     color: colors.cardFace,
     fontFamily: fonts.semibold,
     fontSize: 32,
     textAlign: 'center',
     lineHeight: 40,
-    marginTop: 16,
+    marginTop: 8,
+  },
+  subtitle: {
+    color: colors.cardFace,
+    opacity: 0.8,
+    fontFamily: fonts.body,
+    fontSize: 16,
+    textAlign: 'center',
+    marginTop: 6,
   },
   steps: { flexDirection: 'row', justifyContent: 'space-around' },
   step: { alignItems: 'center', gap: 8, minWidth: 72, minHeight: 44 },

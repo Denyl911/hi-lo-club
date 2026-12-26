@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View, StyleSheet } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
@@ -38,6 +38,45 @@ export default function LessonScreen() {
   const completeLesson = useProgress((s) => s.completeLesson);
   const completed = useProgress((s) => s.completedLessons);
   const [step, setStep] = useState(0);
+  const loaded = useProgress((s) => s.loaded);
+  const skippedRef = useRef(false);
+
+  const theory = lesson?.theory ?? [];
+  const isDone = lesson ? completed.includes(lesson.id) : false;
+
+  const playExercise = useCallback(
+    (exercise: Exercise) => {
+      if (!lesson) return;
+      const block = BLOCK_BY_SKILL[exercise.skillId];
+      router.push({
+        pathname: '/drill',
+        params: {
+          type: exercise.type,
+          lesson: lesson.id,
+          skill: exercise.skillId,
+          acc: String(exercise.mastery.accuracy),
+          ...(exercise.mastery.medianMs ? { med: String(exercise.mastery.medianMs) } : {}),
+          ...(exercise.type === 'count-sequence' ? { len: String(exercise.cards) } : {}),
+          ...(exercise.type === 'strategy' && block ? { block } : {}),
+        },
+      });
+    },
+    [lesson, router],
+  );
+
+  // Lección ya completada: se entra directo a la práctica, sin releer la teoría.
+  // Con varias prácticas se ajusta el paso durante el render; con una, se navega
+  // una sola vez (skippedRef evita re-saltar al volver del drill, donde sí se puede releer).
+  const [skipApplied, setSkipApplied] = useState(false);
+  if (loaded && isDone && lesson && lesson.exercises.length > 1 && !skipApplied && step === 0) {
+    setSkipApplied(true);
+    setStep(theory.length);
+  }
+  useEffect(() => {
+    if (!loaded || !isDone || !lesson || lesson.exercises.length !== 1 || skippedRef.current) return;
+    skippedRef.current = true;
+    playExercise(lesson.exercises[0]!);
+  }, [loaded, isDone, lesson, playExercise]);
 
   if (!lesson) {
     return (
@@ -47,25 +86,6 @@ export default function LessonScreen() {
       </View>
     );
   }
-
-  const theory = lesson.theory;
-  const isDone = completed.includes(lesson.id);
-
-  const playExercise = (exercise: Exercise) => {
-    const block = BLOCK_BY_SKILL[exercise.skillId];
-    router.push({
-      pathname: '/drill',
-      params: {
-        type: exercise.type,
-        lesson: lesson.id,
-        skill: exercise.skillId,
-        acc: String(exercise.mastery.accuracy),
-        ...(exercise.mastery.medianMs ? { med: String(exercise.mastery.medianMs) } : {}),
-        ...(exercise.type === 'count-sequence' ? { len: String(exercise.cards) } : {}),
-        ...(exercise.type === 'strategy' && block ? { block } : {}),
-      },
-    });
-  };
 
   const isLastCard = step + 1 >= theory.length;
   const advance = () => {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createMastery, recordAttempt } from '@bcg/engine';
-import { dueSrsKeys, isSkillDone, levelInfo, streakDays } from './progress';
+import { dueSrsKeys, isSkillDone, levelInfo, recommendToday, streakDays, type Skill } from './progress';
 
 describe('progress helpers', () => {
   test('streak counts consecutive goal days ending today', () => {
@@ -30,6 +30,59 @@ describe('progress helpers', () => {
     };
     expect(dueSrsKeys(cards, now)).toEqual(['a', 'b']);
     expect(dueSrsKeys({}, now)).toEqual([]);
+  });
+
+  const skillState = (skill: Skill, mastery: number, attempts = 20) => ({
+    ...createMastery(skill, 'hilo'),
+    mastery,
+    attempts,
+  });
+
+  const ALL_LESSONS = [
+    'u0-l1-que-es-contar', 'u0-l2-cuando-funciona',
+    'u1-l1-valores', 'u1-l2-pares-que-se-cancelan', 'u1-l3-cuenta-corrida', 'u1-l4-cuenta-el-mazo',
+    'u2-l1-duros', 'u2-l2-suaves', 'u2-l3-pares', 'u2-l4-rendirse',
+  ];
+
+  test('recommendToday starts with the first Camino lesson', () => {
+    expect(recommendToday({ completedLessons: [], mastery: {}, dueSrsCount: 0 })).toEqual({
+      kind: 'lesson',
+      lessonId: 'u0-l1-que-es-contar',
+    });
+    expect(
+      recommendToday({ completedLessons: ['u0-l1-que-es-contar'], mastery: {}, dueSrsCount: 0 }),
+    ).toEqual({ kind: 'lesson', lessonId: 'u0-l2-cuando-funciona' });
+  });
+
+  test('recommendToday drills the blocking skill when the next lesson is gated', () => {
+    const rec = recommendToday({
+      completedLessons: ['u0-l1-que-es-contar', 'u0-l2-cuando-funciona', 'u1-l1-valores'],
+      mastery: { valores: skillState('valores', 0.4) },
+      dueSrsCount: 0,
+    });
+    expect(rec).toEqual({ kind: 'drill', type: 'value-rapid', skill: 'valores', reason: 'blocked' });
+  });
+
+  test('recommendToday unlocks the next lesson once the skill is done', () => {
+    const rec = recommendToday({
+      completedLessons: ['u0-l1-que-es-contar', 'u0-l2-cuando-funciona', 'u1-l1-valores'],
+      mastery: { valores: skillState('valores', 0.9) },
+      dueSrsCount: 0,
+    });
+    expect(rec).toEqual({ kind: 'lesson', lessonId: 'u1-l2-pares-que-se-cancelan' });
+  });
+
+  test('recommendToday prefers due SRS review after the path, otherwise the weakest skill', () => {
+    expect(recommendToday({ completedLessons: ALL_LESSONS, mastery: {}, dueSrsCount: 3 })).toEqual({
+      kind: 'drill', type: 'strategy', skill: 'estrategia', srs: true, reason: 'due',
+    });
+    expect(
+      recommendToday({
+        completedLessons: ALL_LESSONS,
+        mastery: { pares: skillState('pares', 0.3), valores: skillState('valores', 0.9) },
+        dueSrsCount: 0,
+      }),
+    ).toEqual({ kind: 'drill', type: 'cancel-pair', skill: 'pares', reason: 'weakest' });
   });
 
   test('skill is done after 10 attempts with mastery >= 0.8', () => {
