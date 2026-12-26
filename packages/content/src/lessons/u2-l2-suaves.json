@@ -3,9 +3,9 @@
   "unitId": "u2-estrategia",
   "title": "Totales suaves",
   "theory": [
-    "Suaves: el as vale 11 u 1;\n**dobla A-2/A-3 contra 5-6 sin miedo**.",
-    "**Planta contra 2, 7 y 8**; dobla contra 3-6;\n**pide contra 9-A**.",
-    "**A-8 y A-9 siempre plantan**: no pidas con 19 o 20 suaves."
+    "Suaves: el as vale 11 o 1.\n**Dobla A-2 y A-3 contra 5-6**.",
+    "Con A-7: **planta contra 2, 7 y 8**; **dobla contra 3-6**; **pide contra 9-A**.",
+    "**Con A-8 o A-9 (19 o 20 suaves) plantas siempre**."
   ],
   "exercises": [
     {

@@ -3,8 +3,8 @@
   "unitId": "u1-hilo",
   "title": "Cuenta el mazo (y la carta que falta)",
   "theory": [
-    "Cuenta el mazo entero:\n**la oculta vale justo lo contrario de tu cuenta**.",
-    "Meta: **mazo exacto en menos de 60 segundos**;\ndespués, en 40."
+    "Cuenta el mazo menos la carta oculta:\nsu valor es **el opuesto de tu cuenta**.",
+    "Meta: **cuenta exacta del mazo en menos de 60 segundos**.\nDespués, en 40 segundos."
   ],
   "exercises": [
     {

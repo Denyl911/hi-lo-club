@@ -3,9 +3,9 @@
   "unitId": "u2-estrategia",
   "title": "Rendirse a tiempo",
   "theory": [
-    "**Rendirse ahorra media apuesta**: solo con rendición tardía y en tus peores manos.",
+    "**Rendirse limita tu pérdida a media apuesta**, solo con rendición tardía.",
     "**Ríndete con 15 contra 10 y con 16 contra 9, 10 o A**.",
-    "El par de ochos contra un as\n**también puede rendirse** si no divides."
+    "Si no puedes dividir el par de ochos contra un as, **ríndete**."
   ],
   "exercises": [
     {

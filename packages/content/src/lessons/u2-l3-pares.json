@@ -3,8 +3,8 @@
   "unitId": "u2-estrategia",
   "title": "Pares: dividir o no",
   "theory": [
-    "**Divide siempre los ases y los ochos**, sea cual sea el crupier.",
-    "**Nunca dividas los cincos ni un 20**: juega la mano tal cual.",
+    "**Divide siempre ases y ochos**, contra cualquier carta del crupier.",
+    "**Cincos y 10,10 no se dividen**: 5,5 se juega como 10 duro; 10,10 planta.",
     "Los nueves **se dividen, salvo contra el 7, el 10 o el as**:\nahí plantas."
   ],
   "exercises": [

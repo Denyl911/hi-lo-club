@@ -3,8 +3,8 @@
   "unitId": "u1-hilo",
   "title": "Valores de carta",
   "theory": [
-    "2–6 | +1\nquedan **más cartas altas** en el mazo.",
-    "7–9 | 0\n10–A | −1"
+    "2–6 suman +1:\nquedan **más cartas altas** en el mazo.",
+    "7–9 suman 0\n10–A suman −1"
   ],
   "exercises": [
     {

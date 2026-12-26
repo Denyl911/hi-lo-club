@@ -4,7 +4,7 @@
   "title": "Pares que se cancelan",
   "theory": [
     "Un **+1** y un **−1** se cancelan:\n**el par vale 0**.",
-    "Respuestas posibles:\n**−2, −1, 0, +1 y +2**."
+    "Al sumar un par, solo obtienes **−2, −1, 0, +1 o +2**."
   ],
   "exercises": [
     {
