@@ -24,7 +24,7 @@ function BoldChunk({ text }: { text: string }) {
     <Text style={styles.bold}>
       {parts.map((part, i) =>
         part.signed ? (
-          <Text key={i} style={{ color: part.signed === '+' ? colors.mint : colors.salmon }}>
+          <Text key={i} style={{ color: part.signed === '+' ? colors.positive : colors.negativeSoft }}>
             {part.text}
           </Text>
         ) : (
@@ -90,12 +90,12 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     fontSize: 18,
     lineHeight: 27,
-    color: colors.cream,
+    color: colors.text,
     textAlign: 'left',
   },
   bold: {
-    fontFamily: fonts.bodyMedium,
-    color: colors.gold,
+    fontFamily: fonts.semibold,
+    color: colors.cardFace,
   },
   row: {
     flexDirection: 'row',
@@ -106,16 +106,16 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   rowLabel: {
-    fontFamily: fonts.bodyMedium,
+    fontFamily: fonts.semibold,
     fontSize: 18,
     lineHeight: 27,
-    color: colors.cream,
+    color: colors.text,
   },
   rowValue: {
-    fontFamily: fonts.bodyMedium,
+    fontFamily: fonts.semibold,
     fontSize: 22,
-    color: colors.cream,
+    color: colors.text,
   },
-  valuePos: { color: colors.mint },
-  valueNeg: { color: colors.salmon },
+  valuePos: { color: colors.positive },
+  valueNeg: { color: colors.negativeSoft },
 });

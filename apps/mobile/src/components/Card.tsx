@@ -1,6 +1,6 @@
 import { View, Text, StyleSheet } from 'react-native';
 import type { Rank, Suit } from '@bcg/engine';
-import { colors } from '../theme';
+import { colors, fonts } from '../theme';
 
 const SUIT_GLYPHS: Record<Suit, string> = {
   spades: '♠',
@@ -68,40 +68,41 @@ export function CardView({ rank, suit, size = 96, hidden = false, rotate = 0, te
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.cream,
+    backgroundColor: colors.cardFace,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 8,
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
   },
   rank: {
     position: 'absolute',
     top: '6%',
     left: '9%',
-    fontWeight: '800',
+    fontFamily: fonts.semibold,
+    fontSize: 20,
   },
   back: {
-    backgroundColor: '#1E2A5A',
-    borderColor: colors.cream,
+    backgroundColor: colors.cardBack,
+    borderColor: colors.cardFace,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 8,
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
   },
   stripes: {
     flexDirection: 'row',
-    gap: 7,
+    gap: 8,
     transform: [{ rotate: '-38deg' }],
   },
   stripe: {
-    backgroundColor: '#3D4E8F',
+    backgroundColor: colors.cardBackStripe,
   },
 });

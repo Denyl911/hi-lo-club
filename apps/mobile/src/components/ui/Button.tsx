@@ -1,38 +1,45 @@
 import { Pressable, Text, StyleSheet } from 'react-native';
-import { colors } from '../../theme';
+import { colors, fonts } from '../../theme';
 
 interface ButtonProps {
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  variant?: 'primary' | 'secondary';
 }
 
-/** Primary gold button with the 3D lower edge from the redesign. */
-export function Button({ label, onPress, disabled = false }: ButtonProps) {
+/** Acción principal en claro sobre oscuro; la secundaria, superficie raised. */
+export function Button({ label, onPress, disabled = false, variant = 'primary' }: ButtonProps) {
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
-      style={[styles.button, disabled && styles.disabled]}
+      style={({ pressed }) => [
+        styles.button,
+        variant === 'secondary' ? styles.secondary : styles.primary,
+        disabled && styles.disabled,
+        pressed && !disabled && styles.pressed,
+      ]}
     >
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, variant === 'secondary' && styles.labelSecondary]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
-    backgroundColor: colors.gold,
-    borderRadius: 20,
-    borderBottomWidth: 5,
-    borderBottomColor: colors.goldDark,
-    minHeight: 58,
-    paddingHorizontal: 28,
+    borderRadius: 12,
+    minHeight: 52,
+    paddingHorizontal: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  primary: { backgroundColor: colors.text },
+  secondary: { backgroundColor: colors.raised, borderWidth: 1, borderColor: colors.line },
+  pressed: { transform: [{ scale: 0.97 }] },
   disabled: { opacity: 0.45 },
-  label: { color: colors.night, fontSize: 19, fontWeight: '800' },
+  label: { color: colors.bg, fontFamily: fonts.semibold, fontSize: 17 },
+  labelSecondary: { color: colors.text },
 });

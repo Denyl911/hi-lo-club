@@ -2,14 +2,15 @@ import { useState } from 'react';
 import { Pressable, Text, View, StyleSheet } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Feather } from '@expo/vector-icons';
 import { CardView } from '../src/components/Card';
 import { Button } from '../src/components/ui/Button';
 import { Felt } from '../src/components/ui';
 import { useProgress } from '../src/store';
-import { colors } from '../src/theme';
+import { colors, fonts } from '../src/theme';
 
 interface Slide {
-  glyph: string;
+  icon: keyof typeof Feather.glyphMap;
   eyebrow: string;
   title: string;
   body: string;
@@ -17,25 +18,25 @@ interface Slide {
 
 const SLIDES: Slide[] = [
   {
-    glyph: '3 min',
+    icon: 'clock',
     eyebrow: 'Hoy',
     title: 'Tu sesión diaria',
     body: 'Tres minutos al día: tu racha, tu XP y la meta de hoy.',
   },
   {
-    glyph: '1→4',
+    icon: 'flag',
     eyebrow: 'Camino',
     title: 'La ruta paso a paso',
     body: 'Antes de empezar, El conteo y Estrategia. Cada nodo desbloquea el siguiente.',
   },
   {
-    glyph: '±1',
+    icon: 'zap',
     eyebrow: 'Práctica',
     title: 'Drills a tu medida',
     body: 'Entrena tu punto débil y repasa solo las jugadas que ya toca repetir.',
   },
   {
-    glyph: 'H·S·D',
+    icon: 'book-open',
     eyebrow: 'Guía',
     title: 'Las tablas, siempre a mano',
     body: 'Toca cualquier celda de la Guía para ver la jugada recomendada.',
@@ -75,7 +76,7 @@ export default function WelcomeScreen() {
         ) : (
           <>
             <View style={styles.glyphCircle}>
-              <Text style={styles.glyph}>{slide!.glyph}</Text>
+              <Feather name={slide!.icon} size={40} color={colors.cardFace} />
             </View>
             <Text style={styles.eyebrow}>{slide!.eyebrow}</Text>
             <Text style={styles.title}>{slide!.title}</Text>
@@ -101,26 +102,31 @@ export default function WelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.night, padding: 16, gap: 16 },
-  panel: { gap: 28 },
-  fan: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginLeft: -14 },
-  middle: { marginHorizontal: -24, zIndex: 1 },
+  screen: { flex: 1, backgroundColor: colors.bg, padding: 16, gap: 16 },
+  panel: { gap: 24 },
+  fan: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  middle: { marginHorizontal: -20, zIndex: 1 },
   glyphCircle: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: colors.gold,
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
     alignSelf: 'center',
   },
-  glyph: { color: colors.night, fontSize: 34, fontWeight: '900' },
-  eyebrow: { color: colors.gold, fontSize: 14, fontWeight: '800', letterSpacing: 2, textAlign: 'center', textTransform: 'uppercase' },
-  title: { color: colors.cream, fontSize: 34, fontWeight: '800', textAlign: 'center', lineHeight: 40 },
-  sub: { color: colors.cream, fontSize: 18, textAlign: 'center', lineHeight: 26 },
+  eyebrow: { color: colors.cardFace, fontFamily: fonts.semibold, fontSize: 14, textAlign: 'center' },
+  title: {
+    color: colors.cardFace,
+    fontFamily: fonts.semibold,
+    fontSize: 32,
+    textAlign: 'center',
+    lineHeight: 40,
+  },
+  sub: { color: colors.cardFace, fontFamily: fonts.body, fontSize: 17, textAlign: 'center', lineHeight: 26 },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
-  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.nightRaised },
-  dotActive: { backgroundColor: colors.gold, width: 26 },
-  link: { alignItems: 'center', paddingVertical: 6 },
-  linkText: { color: colors.muted, fontSize: 16 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.raised },
+  dotActive: { backgroundColor: colors.accent, width: 24 },
+  link: { alignItems: 'center', justifyContent: 'center', minHeight: 44 },
+  linkText: { color: colors.textSecondary, fontFamily: fonts.body, fontSize: 15 },
 });

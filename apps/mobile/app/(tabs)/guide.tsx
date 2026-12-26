@@ -1,11 +1,16 @@
 import { ScrollView, Text, View, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StrategyTable } from '../../src/components/StrategyTable';
-import { colors } from '../../src/theme';
+import { colors, fonts } from '../../src/theme';
 
 export default function GuideScreen() {
+  const insets = useSafeAreaInsets();
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
+        showsVerticalScrollIndicator={false}
+      >
         <Text style={styles.title}>Guía</Text>
         <Text style={styles.hint}>Toca una celda para ver la jugada; toca la leyenda para resaltar un tipo de jugada.</Text>
         <StrategyTable />
@@ -16,9 +21,9 @@ export default function GuideScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.night },
-  content: { padding: 20, paddingTop: 56, paddingBottom: 32, gap: 16 },
-  title: { color: colors.cream, fontSize: 34, fontWeight: '800' },
-  hint: { color: colors.muted, fontSize: 16, lineHeight: 22 },
-  note: { color: colors.muted, fontSize: 15 },
+  screen: { flex: 1, backgroundColor: colors.bg },
+  content: { paddingHorizontal: 20, paddingBottom: 32, gap: 16 },
+  title: { color: colors.text, fontFamily: fonts.semibold, fontSize: 28 },
+  hint: { color: colors.textSecondary, fontFamily: fonts.body, fontSize: 15, lineHeight: 22 },
+  note: { color: colors.textMuted, fontFamily: fonts.body, fontSize: 13 },
 });

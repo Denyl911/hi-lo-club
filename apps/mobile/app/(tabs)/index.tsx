@@ -1,16 +1,19 @@
-import { Pressable, Text, View, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, Text, View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Feather } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CardView } from '../../src/components/Card';
 import { Button } from '../../src/components/ui/Button';
 import { Felt } from '../../src/components/ui';
 import { useProgress } from '../../src/store';
 import { isSkillDone, streakDays, todayKey } from '../../src/progress';
-import { colors } from '../../src/theme';
+import { colors, fonts } from '../../src/theme';
 
 type StepState = 'done' | 'current' | 'locked';
 
 export default function TodayScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const daily = useProgress((s) => s.daily);
   const goalXp = useProgress((s) => s.goalXp);
   const mastery = useProgress((s) => s.mastery);
@@ -38,27 +41,31 @@ export default function TodayScreen() {
       : router.push({ pathname: '/drill', params: { type: 'cancel-pair' } });
 
   return (
-    <View style={styles.screen}>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
+      showsVerticalScrollIndicator={false}
+    >
       <View style={styles.header}>
-        <Text style={styles.streak}>
+        <Text style={styles.meta}>
           Racha: {streak} {streak === 1 ? 'día' : 'días'}
         </Text>
-        <Text style={styles.xp}>
-          {todayXp} / {goalXp} XP
+        <Text style={styles.meta}>
+          {todayXp}/{goalXp} XP
         </Text>
       </View>
 
-      <Felt>
+      <Felt style={styles.hero}>
         <View style={styles.cards}>
-          <CardView rank="K" suit="spades" size={150} rotate={-8} />
+          <CardView rank="K" suit="spades" size={144} rotate={-8} />
           <View style={styles.overlap}>
-            <CardView rank="5" suit="hearts" size={150} rotate={7} />
+            <CardView rank="5" suit="hearts" size={144} rotate={7} />
           </View>
         </View>
         <Text style={styles.title}>{firstStep ? 'Qué es contar cartas' : 'Pares que se cancelan'}</Text>
       </Felt>
 
-      <Button label="Jugar 3 min" onPress={play} />
+      <Button label="Jugar" onPress={play} />
 
       <View style={styles.steps}>
         {STEPS.map((step, i) => (
@@ -78,7 +85,7 @@ export default function TodayScreen() {
               ]}
             >
               {step.state === 'done' ? (
-                <Text style={styles.check}>✓</Text>
+                <Feather name="check" size={24} color={colors.bg} />
               ) : (
                 <Text style={[styles.num, step.state === 'locked' && styles.numLocked]}>{i + 1}</Text>
               )}
@@ -87,26 +94,44 @@ export default function TodayScreen() {
           </Pressable>
         ))}
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.night, padding: 20, paddingTop: 56, gap: 18 },
+  screen: { flex: 1, backgroundColor: colors.bg },
+  content: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 24, gap: 16 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  streak: { color: colors.orange, fontSize: 20, fontWeight: '800' },
-  xp: { color: colors.gold, fontSize: 20, fontWeight: '800' },
-  cards: { flexDirection: 'row', alignItems: 'center', marginLeft: -24 },
-  overlap: { marginLeft: -28, zIndex: 1 },
-  title: { color: colors.cream, fontSize: 36, fontWeight: '800', textAlign: 'center', lineHeight: 42, marginTop: 24 },
+  meta: {
+    color: colors.textSecondary,
+    fontFamily: fonts.semibold,
+    fontSize: 15,
+    fontVariant: ['tabular-nums'],
+  },
+  hero: { minHeight: 320 },
+  cards: { flexDirection: 'row', alignItems: 'center' },
+  overlap: { marginLeft: -20, zIndex: 1 },
+  title: {
+    color: colors.cardFace,
+    fontFamily: fonts.semibold,
+    fontSize: 32,
+    textAlign: 'center',
+    lineHeight: 40,
+    marginTop: 16,
+  },
   steps: { flexDirection: 'row', justifyContent: 'space-around' },
-  step: { alignItems: 'center', gap: 8, minWidth: 72 },
-  circle: { width: 62, height: 62, borderRadius: 31, alignItems: 'center', justifyContent: 'center' },
-  circleDone: { backgroundColor: colors.mint },
-  circleCurrent: { backgroundColor: colors.gold },
-  circleLocked: { backgroundColor: colors.nightRaised },
-  check: { color: colors.night, fontSize: 26, fontWeight: '900' },
-  num: { color: colors.night, fontSize: 22, fontWeight: '900' },
-  numLocked: { color: colors.muted },
-  stepLabel: { color: colors.cream, fontSize: 15 },
+  step: { alignItems: 'center', gap: 8, minWidth: 72, minHeight: 44 },
+  circle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  circleDone: { backgroundColor: colors.positive },
+  circleCurrent: { backgroundColor: colors.accent },
+  circleLocked: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
+  num: { color: colors.bg, fontFamily: fonts.semibold, fontSize: 20, fontVariant: ['tabular-nums'] },
+  numLocked: { color: colors.textMuted },
+  stepLabel: { color: colors.textSecondary, fontFamily: fonts.body, fontSize: 14 },
 });

@@ -1,33 +1,38 @@
+// Chrome neutro tinta; el color vive en los momentos (fieltro, cartas, tabla).
+// Verde = cuenta positiva, salmón = negativa: solo como semántica junto a la carta.
 export const colors = {
-  night: '#060F2B',
-  nightRaised: '#18265A',
-  raised: '#18265A',
+  bg: '#0B0D14',
+  bgDeep: '#07080D',
+  surface: '#11141C',
+  raised: '#1A1E28',
+  line: 'rgba(238, 240, 245, 0.08)',
+  text: '#EEF0F5',
+  textSecondary: '#A3A9B8',
+  textMuted: '#7A8296',
+  accent: '#F5B921',
+  accentInk: '#0B0D14',
   felt: '#0B5C47',
-  feltBorder: 'rgba(214, 190, 110, 0.55)',
-  gold: '#F5B921',
-  goldDark: '#9A6B00',
-  goldSoft: '#F2D49A',
-  orange: '#FB923C',
-  cream: '#FAF6EE',
-  ink: '#16204A',
+  feltBorder: 'rgba(250, 246, 238, 0.22)',
+  cardFace: '#FAF6EE',
+  ink: '#11141C',
   redSuit: '#C8102E',
-  muted: '#A8B2E0',
-  mint: '#5EEAD4',
-  good: '#5EEAD4',
-  salmon: '#F49B8A',
-  salmonBg: '#F8AFA3',
-  bad: '#C8102E',
-  line: 'rgba(247, 243, 232, 0.14)',
-  hitCell: '#D8DEF3',
-  standCell: '#F49B8A',
-  renderCell: '#454B6E',
-  splitCell: '#C9A8F7',
+  cardBack: '#1E2A5A',
+  cardBackStripe: '#3D4E8F',
+  positive: '#4CC38A',
+  negative: '#E5484D',
+  negativeSoft: '#F0A090',
+  // Celdas de la tabla de estrategia: cada color es una jugada (tonos bajados).
+  hitCell: '#8FA3C7',
+  standCell: '#D98C7A',
+  doubleCell: '#E3B341',
+  splitCell: '#A78BCA',
+  surrenderCell: '#3A4152',
 } as const;
 
 export const fonts = {
   display: 'PlayfairDisplay_700Bold',
   body: 'Inter_400Regular',
-  bodyMedium: 'Inter_600SemiBold',
+  semibold: 'Inter_600SemiBold',
 } as const;
 
 export const spacing = {
@@ -40,11 +45,10 @@ export const spacing = {
 } as const;
 
 export const radius = {
-  sm: 8,
-  md: 14,
-  lg: 20,
-  xl: 28,
-  pill: 999,
+  chip: 8,
+  control: 10,
+  card: 16,
+  panel: 20,
 } as const;
 
 export const fmtSigned = (n: number): string =>

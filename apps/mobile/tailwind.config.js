@@ -1,19 +1,22 @@
 /** @type {import('tailwindcss').Config} */
+// Espejo de src/theme.ts (shortcut: duplicado porque la config es CJS y el tema TS; unificar al tocarlo).
 module.exports = {
   content: ['./app/**/*.{ts,tsx}', './src/**/*.{ts,tsx}'],
   presets: [require('nativewind/preset')],
   theme: {
     extend: {
       colors: {
-        night: '#060F2B',
-        raised: '#18265A',
+        bg: '#0B0D14',
+        surface: '#11141C',
+        raised: '#1A1E28',
+        text: '#EEF0F5',
+        textSecondary: '#A3A9B8',
+        textMuted: '#7A8296',
+        accent: '#F5B921',
         felt: '#0B5C47',
-        gold: '#F5B921',
-        goldSoft: '#F2D49A',
-        cream: '#FAF6EE',
-        muted: '#A8B2E0',
-        good: '#5EEAD4',
-        bad: '#C8102E',
+        cardFace: '#FAF6EE',
+        positive: '#4CC38A',
+        negative: '#E5484D',
       },
     },
   },

@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
 import { Pressable, Text, View, StyleSheet } from 'react-native';
-import { colors } from '../theme';
+import { Feather } from '@expo/vector-icons';
+import { colors, fonts } from '../theme';
 
-/** Green felt panel with the thin gold-green edge from the redesign. */
+/** Momento de la mesa: panel de fieltro. El chrome vive fuera, en neutro. */
 export function Felt({ children, style }: { children: ReactNode; style?: object }) {
   return <View style={[styles.felt, style]}>{children}</View>;
 }
 
-/** X button + gold progress bar + "3/10" counter used by every drill. */
+/** Cerrar + barra de progreso + "3/10" usado por cada drill. */
 export function DrillHeader({
   done,
   total,
@@ -24,9 +25,9 @@ export function DrillHeader({
         onPress={onClose}
         accessibilityRole="button"
         accessibilityLabel="Salir"
-        style={styles.close}
+        style={({ pressed }) => [styles.close, pressed && styles.pressed]}
       >
-        <Text style={styles.closeText}>✕</Text>
+        <Feather name="x" size={20} color={colors.textSecondary} />
       </Pressable>
       <View style={styles.track}>
         <View style={[styles.fill, { width: `${pct}%` }]} />
@@ -38,7 +39,7 @@ export function DrillHeader({
   );
 }
 
-/** Navy square answer button from the redesign. */
+/** Botón de respuesta sobre el fieltro. */
 export function ChoiceButton({
   label,
   onPress,
@@ -56,7 +57,12 @@ export function ChoiceButton({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
-      style={[styles.choice, { flex }, disabled && styles.choiceDisabled]}
+      style={({ pressed }) => [
+        styles.choice,
+        { flex },
+        disabled && styles.choiceDisabled,
+        pressed && !disabled && styles.pressed,
+      ]}
     >
       <Text style={[styles.choiceText, disabled && styles.choiceTextDisabled]}>{label}</Text>
     </Pressable>
@@ -67,43 +73,52 @@ const styles = StyleSheet.create({
   felt: {
     flex: 1,
     backgroundColor: colors.felt,
-    borderRadius: 32,
-    borderWidth: 1.5,
+    borderRadius: 20,
+    borderWidth: 1,
     borderColor: colors.feltBorder,
-    padding: 20,
+    padding: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   close: {
-    width: 52,
-    height: 52,
-    borderRadius: 16,
-    backgroundColor: colors.nightRaised,
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  closeText: { color: colors.cream, fontSize: 20, fontWeight: '700' },
+  pressed: { transform: [{ scale: 0.97 }] },
   track: {
     flex: 1,
-    height: 10,
-    borderRadius: 999,
-    backgroundColor: colors.nightRaised,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.raised,
     overflow: 'hidden',
   },
-  fill: { height: '100%', borderRadius: 999, backgroundColor: colors.gold },
-  counter: { color: colors.cream, fontSize: 16, fontWeight: '600', minWidth: 42, textAlign: 'right' },
+  fill: { height: '100%', borderRadius: 4, backgroundColor: colors.accent },
+  counter: {
+    color: colors.textSecondary,
+    fontFamily: fonts.semibold,
+    fontSize: 14,
+    minWidth: 40,
+    textAlign: 'right',
+    fontVariant: ['tabular-nums'],
+  },
   choice: {
-    minHeight: 64,
-    borderRadius: 18,
-    backgroundColor: colors.nightRaised,
-    borderBottomWidth: 4,
-    borderBottomColor: 'rgba(0,0,0,0.45)',
+    minHeight: 56,
+    borderRadius: 12,
+    backgroundColor: colors.raised,
+    borderWidth: 1,
+    borderColor: colors.line,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 8,
   },
-  choiceDisabled: { backgroundColor: '#101C45' },
-  choiceText: { color: colors.cream, fontSize: 20, fontWeight: '800' },
-  choiceTextDisabled: { color: colors.muted, opacity: 0.6 },
+  choiceDisabled: { backgroundColor: colors.surface },
+  choiceText: { color: colors.text, fontFamily: fonts.semibold, fontSize: 18 },
+  choiceTextDisabled: { color: colors.textMuted },
 });

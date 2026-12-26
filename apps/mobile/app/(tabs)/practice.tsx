@@ -1,15 +1,17 @@
-import { Pressable, Text, View, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, Text, View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Feather } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ExerciseType } from '@bcg/engine';
 import { CardView } from '../../src/components/Card';
 import { Button } from '../../src/components/ui/Button';
 import { Felt } from '../../src/components/ui';
 import { useProgress } from '../../src/store';
 import { dueSrsKeys } from '../../src/progress';
-import { colors } from '../../src/theme';
+import { colors, fonts } from '../../src/theme';
 
 interface Mode {
-  icon: string;
+  icon: keyof typeof Feather.glyphMap;
   title: string;
   detail: string;
   type?: ExerciseType;
@@ -25,6 +27,7 @@ const WEAK_SPOTS: Array<{ skill: 'valores' | 'pares' | 'mazo' | 'estrategia'; ty
 
 export default function PracticeScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const bests = useProgress((s) => s.bests);
   const mastery = useProgress((s) => s.mastery);
   const srsCards = useProgress((s) => s.srsCards);
@@ -40,15 +43,18 @@ export default function PracticeScreen() {
     : WEAK_SPOTS[1]!;
 
   const MODES: Mode[] = [
-    { icon: '±1', title: 'Relámpago', detail: bests['value-rapid'] ? `Récord ${bests['value-rapid'].correct}/${bests['value-rapid'].total}` : 'Nuevo', type: 'value-rapid' },
-    { icon: '52', title: 'Cuenta el mazo', detail: bests['count-shoe']?.seconds ? `${bests['count-shoe'].seconds} s` : 'Nuevo', type: 'count-shoe' },
-    { icon: '♠', title: 'Cuenta la ronda', detail: bests['count-round'] ? `${bests['count-round'].correct}/${bests['count-round'].total}` : 'Nuevo', type: 'count-round' },
-    { icon: '↻', title: 'Repaso', detail: dueCount > 0 ? `${dueCount} pendientes` : mastery.estrategia ? `${mastery.estrategia.attempts} hechas` : 'Nuevo', type: 'strategy', srs: true },
-    { icon: '21', title: 'Mesa', detail: 'Pronto' },
+    { icon: 'zap', title: 'Relámpago', detail: bests['value-rapid'] ? `Mejor ${bests['value-rapid'].correct}/${bests['value-rapid'].total}` : 'Sin récord', type: 'value-rapid' },
+    { icon: 'layers', title: 'Cuenta el mazo', detail: bests['count-shoe']?.seconds ? `${bests['count-shoe'].seconds} s` : 'Sin récord', type: 'count-shoe' },
+    { icon: 'eye', title: 'Cuenta la ronda', detail: bests['count-round'] ? `Mejor ${bests['count-round'].correct}/${bests['count-round'].total}` : 'Sin récord', type: 'count-round' },
+    { icon: 'repeat', title: 'Repaso', detail: dueCount > 0 ? `${dueCount} pendientes` : mastery.estrategia ? `${mastery.estrategia.attempts} jugadas` : 'Sin récord', type: 'strategy', srs: true },
   ];
 
   return (
-    <View style={styles.screen}>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
+      showsVerticalScrollIndicator={false}
+    >
       <Text style={styles.title}>Práctica</Text>
 
       <Felt style={styles.hero}>
@@ -64,62 +70,61 @@ export default function PracticeScreen() {
       </Felt>
 
       <View style={styles.list}>
-        {MODES.map((mode) => {
-          const disabled = !mode.type;
-          return (
-            <Pressable
-              key={mode.title}
-              accessibilityRole="button"
-              accessibilityState={{ disabled }}
-              disabled={disabled}
-              onPress={() => (mode.srs ? playSrs() : mode.type && play(mode.type))}
-              style={[styles.row, disabled && styles.rowDisabled]}
-            >
-              <View style={[styles.iconTile, disabled && styles.iconTileDisabled]}>
-                <Text style={[styles.iconText, disabled && styles.iconTextDisabled]}>{mode.icon}</Text>
-              </View>
-              <Text style={[styles.rowTitle, disabled && styles.dim]}>{mode.title}</Text>
-              <Text style={[styles.rowDetail, disabled && styles.dim]}>{mode.detail}</Text>
-            </Pressable>
-          );
-        })}
+        {MODES.map((mode) => (
+          <Pressable
+            key={mode.title}
+            accessibilityRole="button"
+            onPress={() => (mode.srs ? playSrs() : mode.type && play(mode.type))}
+            style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
+          >
+            <View style={styles.iconTile}>
+              <Feather name={mode.icon} size={20} color={colors.textSecondary} />
+            </View>
+            <Text style={styles.rowTitle}>{mode.title}</Text>
+            <Text style={styles.rowDetail}>{mode.detail}</Text>
+          </Pressable>
+        ))}
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.night, padding: 20, paddingTop: 56, gap: 16 },
-  title: { color: colors.cream, fontSize: 34, fontWeight: '800' },
-  hero: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', minHeight: 340, gap: 14, paddingVertical: 22 },
-  heroEyebrow: { color: colors.cream, fontSize: 16 },
-  cards: { flexDirection: 'row', marginLeft: -16 },
-  overlap: { marginLeft: -18, zIndex: 1 },
-  heroTitle: { color: colors.cream, fontSize: 28, fontWeight: '800' },
-  list: { gap: 10 },
+  screen: { flex: 1, backgroundColor: colors.bg },
+  content: { paddingHorizontal: 20, paddingBottom: 24, gap: 16 },
+  title: { color: colors.text, fontFamily: fonts.semibold, fontSize: 28 },
+  hero: { gap: 16, paddingVertical: 24 },
+  heroEyebrow: { color: colors.cardFace, fontFamily: fonts.body, fontSize: 15 },
+  cards: { flexDirection: 'row' },
+  overlap: { marginLeft: -20, zIndex: 1 },
+  heroTitle: { color: colors.cardFace, fontFamily: fonts.semibold, fontSize: 24 },
+  list: { gap: 8 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    backgroundColor: colors.nightRaised,
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    minHeight: 68,
+    gap: 12,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    minHeight: 60,
   },
-  rowDisabled: { opacity: 0.55 },
+  rowPressed: { backgroundColor: colors.raised },
   iconTile: {
-    width: 52,
-    height: 52,
-    borderRadius: 12,
-    backgroundColor: colors.cream,
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+    backgroundColor: colors.raised,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconTileDisabled: { backgroundColor: colors.nightRaised },
-  iconText: { color: colors.ink, fontSize: 19, fontWeight: '900' },
-  iconTextDisabled: { color: colors.muted },
-  rowTitle: { color: colors.cream, fontSize: 19, fontWeight: '700', flex: 1 },
-  rowDetail: { color: colors.muted, fontSize: 15 },
-  dim: { color: colors.muted },
+  rowTitle: { color: colors.text, fontFamily: fonts.body, fontSize: 17, flex: 1 },
+  rowDetail: {
+    color: colors.textMuted,
+    fontFamily: fonts.body,
+    fontSize: 13,
+    fontVariant: ['tabular-nums'],
+  },
 });

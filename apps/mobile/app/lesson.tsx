@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { lessonsById, type Exercise } from '@bcg/content';
 import { Button } from '../src/components/ui/Button';
@@ -31,6 +32,7 @@ const BLOCK_BY_SKILL: Record<string, string> = {
 
 export default function LessonScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const lesson = id ? lessonsById.get(id) : undefined;
   const completeLesson = useProgress((s) => s.completeLesson);
@@ -85,7 +87,7 @@ export default function LessonScreen() {
 
   return (
     <SafeAreaView edges={['bottom']} style={styles.safeFill}>
-    <View style={styles.screen}>
+    <View style={[styles.screen, { paddingTop: insets.top + 16 }]}>
       <Text style={styles.eyebrow}>
         {lesson.unitId === 'u0-antes-de-empezar'
           ? 'Antes de empezar'
@@ -94,7 +96,12 @@ export default function LessonScreen() {
             : 'El conteo'}
       </Text>
       <Text style={styles.title}>{lesson.title}</Text>
-      {isDone && <Text style={styles.done}>✓ Completada</Text>}
+      {isDone && (
+        <View style={styles.doneRow}>
+          <Feather name="check" size={16} color={colors.positive} />
+          <Text style={styles.done}>Completada</Text>
+        </View>
+      )}
 
       {step < theory.length ? (
         <>
@@ -107,7 +114,7 @@ export default function LessonScreen() {
           <View style={styles.navRow}>
             {step > 0 && (
               <View style={styles.navFlex}>
-                <Button label="Atrás" onPress={() => setStep(step - 1)} />
+                <Button label="Atrás" variant="secondary" onPress={() => setStep(step - 1)} />
               </View>
             )}
             <View style={styles.navFlex}>
@@ -129,11 +136,11 @@ export default function LessonScreen() {
                 style={styles.exerciseRow}
               >
                 <Text style={styles.exerciseTitle}>{EXERCISE_LABELS[exercise.type]}</Text>
-                <Text style={styles.exerciseChevron}>›</Text>
+                <Feather name="chevron-right" size={20} color={colors.textMuted} />
               </Pressable>
             ))}
           </View>
-          <Button label="Atrás" onPress={() => setStep(theory.length - 1)} />
+          <Button label="Atrás" variant="secondary" onPress={() => setStep(theory.length - 1)} />
         </>
       )}
     </View>
@@ -142,25 +149,35 @@ export default function LessonScreen() {
 }
 
 const styles = StyleSheet.create({
-  safeFill: { flex: 1, backgroundColor: colors.night },
-  screen: { flex: 1, backgroundColor: colors.night, padding: 20, paddingTop: 56, paddingBottom: 28, gap: 14 },
-  eyebrow: { color: colors.gold, fontSize: 13, fontWeight: '800', letterSpacing: 1 },
-  title: { color: colors.cream, fontFamily: fonts.display, fontSize: 32, lineHeight: 38 },
-  done: { color: colors.mint, fontSize: 16, fontWeight: '700' },
-  theoryPanel: { alignItems: 'stretch', justifyContent: 'center', gap: 10 },
-  counter: { color: colors.muted, fontSize: 13, fontWeight: '700', letterSpacing: 1, textAlign: 'right' },
+  safeFill: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20, paddingBottom: 24, gap: 16 },
+  eyebrow: { color: colors.textSecondary, fontFamily: fonts.semibold, fontSize: 13 },
+  title: { color: colors.text, fontFamily: fonts.display, fontSize: 28, lineHeight: 36 },
+  doneRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  done: { color: colors.positive, fontFamily: fonts.semibold, fontSize: 14 },
+  theoryPanel: { alignItems: 'stretch', justifyContent: 'center', gap: 8 },
+  counter: {
+    color: colors.cardFace,
+    fontFamily: fonts.body,
+    fontSize: 13,
+    textAlign: 'right',
+    fontVariant: ['tabular-nums'],
+    opacity: 0.75,
+  },
   navRow: { flexDirection: 'row', gap: 12 },
   navFlex: { flex: 1 },
-  list: { gap: 10 },
+  list: { gap: 8 },
   exerciseRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: colors.nightRaised,
-    borderRadius: 20,
-    paddingHorizontal: 20,
-    paddingVertical: 20,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    minHeight: 56,
   },
-  exerciseTitle: { color: colors.cream, fontSize: 19, fontWeight: '700' },
-  exerciseChevron: { color: colors.gold, fontSize: 26, fontWeight: '800' },
+  exerciseTitle: { color: colors.text, fontFamily: fonts.body, fontSize: 17 },
 });

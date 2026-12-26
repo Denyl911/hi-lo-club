@@ -3,7 +3,9 @@ import { useRouter } from 'expo-router';
 import { CardBack } from '../src/components/Card';
 import { useProgress } from '../src/store';
 import { isSkillDone, type Skill } from '../src/progress';
-import { colors } from '../src/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Feather } from '@expo/vector-icons';
+import { colors, fonts } from '../src/theme';
 
 type NodeState = 'done' | 'current' | 'locked';
 
@@ -29,12 +31,12 @@ const locked = (label: string, lockedHint = 'Esta sección aún no está disponi
 const STATIC_SECTIONS: Section[] = [
   {
     title: 'Cuenta verdadera',
-    progress: 'Pronto',
+    progress: 'Fase 2',
     nodes: [locked('Mazos'), locked('Convertir'), locked('Apuestas'), locked('Banca')],
   },
   {
     title: 'Mesa real',
-    progress: 'Pronto',
+    progress: 'Fase 2',
     nodes: [locked('Seguro'), locked('Desvíos'), locked('Mesa'), locked('Examen')],
   },
 ];
@@ -61,7 +63,7 @@ function NodeTile({ node, onOpen }: { node: Node; onOpen: (lessonId: string) => 
     <View style={styles.nodeInner}>
       {node.state === 'done' ? (
         <View style={styles.nodeDone}>
-          <Text style={styles.doneCheck}>✓</Text>
+          <Feather name="check" size={28} color={colors.felt} />
         </View>
       ) : (
         <CardBack width={76} height={108} />
@@ -96,6 +98,7 @@ function NodeTile({ node, onOpen }: { node: Node; onOpen: (lessonId: string) => 
 
 export default function CaminoScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const mastery = useProgress((s) => s.mastery);
   const completedLessons = useProgress((s) => s.completedLessons);
   const openLesson = (id: string) => router.push({ pathname: '/lesson', params: { id } });
@@ -164,7 +167,10 @@ export default function CaminoScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
+        showsVerticalScrollIndicator={false}
+      >
         <Text style={styles.title}>Camino</Text>
         {SECTIONS.map((section) => (
           <View key={section.title} style={styles.section}>
@@ -185,44 +191,46 @@ export default function CaminoScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.night },
-  content: { padding: 20, paddingTop: 56, paddingBottom: 32, gap: 26 },
-  title: { color: colors.cream, fontSize: 34, fontWeight: '800' },
+  screen: { flex: 1, backgroundColor: colors.bg },
+  content: { paddingHorizontal: 20, paddingBottom: 32, gap: 24 },
+  title: { color: colors.text, fontFamily: fonts.semibold, fontSize: 28 },
   section: { gap: 12 },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  sectionTitle: { color: colors.cream, fontSize: 24, fontWeight: '800' },
-  sectionProgress: { color: colors.muted, fontSize: 16 },
+  sectionTitle: { color: colors.text, fontFamily: fonts.semibold, fontSize: 20 },
+  sectionProgress: {
+    color: colors.textMuted,
+    fontFamily: fonts.body,
+    fontSize: 13,
+    fontVariant: ['tabular-nums'],
+  },
   row: { flexDirection: 'row', justifyContent: 'space-between' },
-  rowStart: { justifyContent: 'flex-start', gap: 14 },
+  rowStart: { justifyContent: 'flex-start', gap: 16 },
   nodeWrap: { width: '23%', alignItems: 'center', gap: 8 },
   nodeInner: { height: 108, justifyContent: 'center' },
   nodeDone: {
     width: 76,
     height: 108,
-    borderRadius: 14,
-    backgroundColor: colors.cream,
+    borderRadius: 12,
+    backgroundColor: colors.cardFace,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  doneCheck: { color: colors.felt, fontSize: 34, fontWeight: '900' },
   nodeCurrentOuter: {
     width: 84,
     height: 116,
-    borderRadius: 18,
-    backgroundColor: 'rgba(245, 185, 33, 0.25)',
+    borderRadius: 16,
+    backgroundColor: colors.raised,
     alignItems: 'center',
     justifyContent: 'center',
   },
   nodeCurrent: {
     width: 76,
     height: 108,
-    borderRadius: 14,
-    backgroundColor: colors.gold,
-    borderWidth: 2,
-    borderColor: colors.goldSoft,
+    borderRadius: 12,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  nodeCurrentText: { color: colors.night, fontSize: 17, fontWeight: '900' },
-  nodeLabel: { color: colors.cream, fontSize: 14, textAlign: 'center' },
+  nodeCurrentText: { color: colors.bg, fontFamily: fonts.semibold, fontSize: 16 },
+  nodeLabel: { color: colors.textSecondary, fontFamily: fonts.body, fontSize: 13, textAlign: 'center' },
 });

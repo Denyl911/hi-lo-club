@@ -1,9 +1,10 @@
 import { Pressable, ScrollView, Switch, Text, View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CardBack } from '../../src/components/Card';
 import { useProgress } from '../../src/store';
 import { levelInfo, streakDays } from '../../src/progress';
-import { colors, fmtSeconds } from '../../src/theme';
+import { colors, fonts, fmtSeconds } from '../../src/theme';
 
 interface Achievement {
   label: string;
@@ -34,6 +35,7 @@ function AchievementTile({ item }: { item: Achievement }) {
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const xp = useProgress((s) => s.xp);
   const daily = useProgress((s) => s.daily);
   const goalXp = useProgress((s) => s.goalXp);
@@ -59,7 +61,11 @@ export default function ProfileScreen() {
   const achieved = ACHIEVEMENTS.filter((a) => a.done).length;
 
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.screen} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={[styles.screen, { paddingTop: insets.top + 16 }]}
+      showsVerticalScrollIndicator={false}
+    >
       <Text style={styles.title}>{LEVEL_NAMES[level - 1] ?? `Nivel ${level}`}</Text>
       <View style={styles.track}>
         <View style={[styles.fill, { width: `${into}%` }]} />
@@ -114,8 +120,8 @@ export default function ProfileScreen() {
           value={telemetryOptIn}
           onValueChange={setTelemetryOptIn}
           accessibilityLabel="Compartir métricas anónimas"
-          trackColor={{ false: colors.nightRaised, true: colors.gold }}
-          thumbColor={colors.cream}
+          trackColor={{ false: colors.raised, true: colors.accent }}
+          thumbColor={colors.text}
         />
       </View>
     </ScrollView>
@@ -123,63 +129,78 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: colors.night },
-  screen: { padding: 20, paddingTop: 56, paddingBottom: 40, gap: 14 },
-  title: { color: colors.cream, fontSize: 34, fontWeight: '800' },
-  track: { height: 12, borderRadius: 999, backgroundColor: colors.nightRaised, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 999, backgroundColor: colors.gold },
-  muted: { color: colors.muted, fontSize: 16 },
+  scroll: { flex: 1, backgroundColor: colors.bg },
+  screen: { paddingHorizontal: 20, paddingBottom: 32, gap: 16 },
+  title: { color: colors.text, fontFamily: fonts.semibold, fontSize: 28 },
+  track: { height: 8, borderRadius: 4, backgroundColor: colors.raised, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: 4, backgroundColor: colors.accent },
+  muted: { color: colors.textSecondary, fontFamily: fonts.body, fontSize: 14 },
   stats: { flexDirection: 'row', gap: 12 },
   stat: {
     flex: 1,
-    backgroundColor: colors.nightRaised,
-    borderRadius: 20,
-    paddingVertical: 18,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 16,
+    padding: 16,
     alignItems: 'center',
-    gap: 6,
+    gap: 4,
   },
-  statValue: { color: colors.gold, fontSize: 28, fontWeight: '800' },
-  statLabel: { color: colors.muted, fontSize: 14, textAlign: 'center' },
-  section: { color: colors.cream, fontSize: 24, fontWeight: '800', marginTop: 8 },
+  statValue: {
+    color: colors.text,
+    fontFamily: fonts.semibold,
+    fontSize: 24,
+    fontVariant: ['tabular-nums'],
+  },
+  statLabel: { color: colors.textMuted, fontFamily: fonts.body, fontSize: 13, textAlign: 'center' },
+  section: { color: colors.text, fontFamily: fonts.semibold, fontSize: 20 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', gap: 8 },
   tileWrap: { width: '30%', alignItems: 'center', gap: 8 },
   tileUnlocked: {
     width: 96,
     height: 136,
-    borderRadius: 16,
-    backgroundColor: colors.cream,
+    borderRadius: 12,
+    backgroundColor: colors.cardFace,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tileGlyph: { color: colors.ink, fontSize: 26, fontWeight: '900' },
+  tileGlyph: { color: colors.ink, fontFamily: fonts.semibold, fontSize: 24 },
   tileLocked: { width: 96, height: 136, alignItems: 'center', justifyContent: 'center' },
   tileLockedText: {
     position: 'absolute',
-    color: colors.muted,
-    fontSize: 24,
-    fontWeight: '800',
+    color: colors.cardFace,
+    fontFamily: fonts.semibold,
+    fontSize: 20,
   },
-  tileLabel: { color: colors.cream, fontSize: 14, textAlign: 'center', lineHeight: 18 },
+  tileLabel: {
+    color: colors.textSecondary,
+    fontFamily: fonts.body,
+    fontSize: 13,
+    textAlign: 'center',
+    lineHeight: 18,
+  },
   systemRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: colors.nightRaised,
-    borderRadius: 20,
-    paddingHorizontal: 20,
-    paddingVertical: 22,
-    marginTop: 4,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 16,
+    padding: 16,
+    minHeight: 56,
   },
-  systemLabel: { color: colors.cream, fontSize: 18 },
-  systemValue: { color: colors.gold, fontSize: 18, fontWeight: '800' },
+  systemLabel: { color: colors.text, fontFamily: fonts.body, fontSize: 16 },
+  systemValue: { color: colors.textSecondary, fontFamily: fonts.semibold, fontSize: 15 },
   privacyRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-    backgroundColor: colors.nightRaised,
-    borderRadius: 20,
-    paddingHorizontal: 20,
-    paddingVertical: 18,
+    gap: 16,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 16,
+    padding: 16,
   },
-  privacyNote: { color: colors.muted, fontSize: 13, lineHeight: 18, marginTop: 6 },
+  privacyNote: { color: colors.textSecondary, fontFamily: fonts.body, fontSize: 13, lineHeight: 18, marginTop: 4 },
 });

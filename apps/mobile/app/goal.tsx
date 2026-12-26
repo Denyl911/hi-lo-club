@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Pressable, Text, View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '../src/components/ui/Button';
 import { useProgress } from '../src/store';
-import { colors } from '../src/theme';
+import { colors, fonts } from '../src/theme';
 
 const GOALS = [
   { label: 'Ligera', xp: 10 },
@@ -13,6 +14,7 @@ const GOALS = [
 
 export default function GoalScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const completeOnboarding = useProgress((s) => s.completeOnboarding);
   const storedGoal = useProgress((s) => s.goalXp);
   const [selected, setSelected] = useState(() => {
@@ -22,7 +24,7 @@ export default function GoalScreen() {
   const confirm = () => completeOnboarding(GOALS[selected]!.xp);
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { paddingTop: insets.top + 24 }]}>
       <Text style={styles.title}>Tu meta diaria</Text>
       <View style={styles.options}>
         {GOALS.map((goal, i) => {
@@ -64,23 +66,29 @@ export default function GoalScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.night, padding: 20, paddingTop: 72, gap: 16 },
-  title: { color: colors.cream, fontSize: 34, fontWeight: '800', textAlign: 'center', marginBottom: 16 },
-  options: { gap: 14 },
+  screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20, paddingBottom: 24, gap: 16 },
+  title: { color: colors.text, fontFamily: fonts.semibold, fontSize: 28, marginBottom: 8 },
+  options: { gap: 12 },
   option: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: colors.nightRaised,
-    borderRadius: 24,
-    paddingHorizontal: 24,
-    paddingVertical: 30,
-    borderWidth: 2,
-    borderColor: 'transparent',
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    minHeight: 64,
+    borderWidth: 1,
+    borderColor: colors.line,
   },
-  optionActive: { backgroundColor: colors.felt, borderColor: colors.gold },
-  optionLabel: { color: colors.cream, fontSize: 22, fontWeight: '800' },
-  optionXp: { color: colors.gold, fontSize: 20, fontWeight: '800' },
-  link: { alignItems: 'center', paddingVertical: 8 },
-  linkText: { color: colors.muted, fontSize: 16 },
+  optionActive: { backgroundColor: colors.raised, borderColor: colors.accent },
+  optionLabel: { color: colors.text, fontFamily: fonts.body, fontSize: 17 },
+  optionXp: {
+    color: colors.textSecondary,
+    fontFamily: fonts.semibold,
+    fontSize: 15,
+    fontVariant: ['tabular-nums'],
+  },
+  link: { alignItems: 'center', justifyContent: 'center', minHeight: 44 },
+  linkText: { color: colors.textSecondary, fontFamily: fonts.body, fontSize: 15 },
 });

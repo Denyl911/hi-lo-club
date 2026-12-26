@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, Text, View, StyleSheet } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   allowedActions,
@@ -28,7 +29,7 @@ import { Button } from '../src/components/ui/Button';
 import { ChoiceButton, DrillHeader, Felt } from '../src/components/ui';
 import { StrategyTable } from '../src/components/StrategyTable';
 import { cellForHand } from '../src/strategyTable';
-import { colors, fmtSeconds, fmtSigned } from '../src/theme';
+import { colors, fonts, fmtSeconds, fmtSigned } from '../src/theme';
 
 const HILO = getCountingSystem('hilo');
 const valueOf = (card: Card) => HILO.values[card.rank];
@@ -161,9 +162,17 @@ function Stepper({ value, onChange }: { value: number; onChange: (v: number) => 
 
 function ErrorBanner({ title, body, ok = false }: { title: string; body: string; ok?: boolean }) {
   return (
-    <View style={[styles.banner, ok && styles.bannerOk]}>
-      <Text style={styles.bannerTitle}>{title}</Text>
-      <Text style={styles.bannerBody}>{body}</Text>
+    <View style={styles.banner}>
+      <Feather
+        name={ok ? 'check' : 'x'}
+        size={18}
+        color={ok ? colors.positive : colors.negativeSoft}
+        style={styles.bannerIcon}
+      />
+      <View style={styles.bannerText}>
+        <Text style={styles.bannerTitle}>{title}</Text>
+        <Text style={styles.bannerBody}>{body}</Text>
+      </View>
     </View>
   );
 }
@@ -307,7 +316,7 @@ function PairDrill({ seed, pair, skillOverride, lessonIdFor }: { seed: number; p
       </Felt>
       {wrong ? (
         <>
-          <ErrorBanner title={`✕ Era ${fmtSigned(ex.answer)}`} body={explainCards(cards)} />
+          <ErrorBanner title={`Era ${fmtSigned(ex.answer)}`} body={explainCards(cards)} />
           <Button label="Seguir" onPress={advance} />
         </>
       ) : (
@@ -327,11 +336,11 @@ function GuideSheet({ ex, visible, onClose }: { ex: StrategyExercise; visible: b
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable accessibilityLabel="Cerrar guía" onPress={onClose} style={styles.sheetBackdrop}>
-        <Pressable onPress={() => undefined} style={[styles.sheetPanel, { paddingBottom: insets.bottom + 20 }]}>
+        <Pressable onPress={() => undefined} style={[styles.sheetPanel, { paddingBottom: insets.bottom + 16 }]}>
           <View style={styles.sheetHead}>
             <Text style={styles.sheetTitle}>Guía de estrategia</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Cerrar" onPress={onClose} style={styles.sheetClose}>
-              <Text style={styles.sheetCloseText}>✕</Text>
+              <Feather name="x" size={20} color={colors.textSecondary} />
             </Pressable>
           </View>
           <ScrollView showsVerticalScrollIndicator={false}>
@@ -448,10 +457,10 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
       {wrong ? (
         <>
           <ErrorBanner
-            title={assisted ? `Con guía · Era ${ACTION_LABELS[ex.answer]}` : `✕ Era ${ACTION_LABELS[ex.answer]}`}
+            title={assisted ? `Con guía · Era ${ACTION_LABELS[ex.answer]}` : `Era ${ACTION_LABELS[ex.answer]}`}
             body={`${label} contra ${ex.dealerUp.rank}: ${ACTION_LABELS[ex.answer].toLowerCase()}.`}
           />
-          <Button label="Ver en la tabla" onPress={() => setShowGuide(true)} />
+          <Button label="Ver en la tabla" variant="secondary" onPress={() => setShowGuide(true)} />
           <Button label="Seguir" onPress={advance} />
         </>
       ) : (
@@ -563,7 +572,7 @@ function SequenceDrill({ seed, len = 5, skillOverride, lessonIdFor }: { seed: nu
       {wrong ? (
         <>
           <ErrorBanner
-            title={`✕ Era ${fmtSigned(ex.answer)}`}
+            title={`Era ${fmtSigned(ex.answer)}`}
             body={explainCards(ex.cards)}
           />
           <Button label="Seguir" onPress={advance} />
@@ -658,7 +667,7 @@ function ShoeDrill({ seed, skillOverride, lessonIdFor }: { seed: number } & Less
       <Text style={styles.clock}>{clock}</Text>
       <Felt>
         <CardBack width={96} />
-        <View style={{ marginTop: 18 }}>
+        <View style={{ marginTop: 16 }}>
           <CardView rank={card.rank} suit={card.suit} size={175} rotate={index % 2 === 0 ? 2 : -2} />
         </View>
       </Felt>
@@ -775,7 +784,7 @@ function RoundDrill({ seed, skillOverride, lessonIdFor }: { seed: number } & Les
         <>
           <ErrorBanner
             ok={wasRight}
-            title={wasRight ? `✓ Era ${fmtSigned(ex.answerAfterUp)}` : `✕ Era ${fmtSigned(ex.answerAfterUp)}`}
+            title={`Era ${fmtSigned(ex.answerAfterUp)}`}
             body={`La oculta vale ${fmtSigned(valueOf(ex.dealerHole))}. Total final ${fmtSigned(ex.answer)}.`}
           />
           <Button label="Seguir" onPress={advance} />
@@ -853,83 +862,140 @@ export default function DrillScreen() {
       content = <PairDrill seed={seed} pair {...lessonProps} />;
   }
   return (
-    <SafeAreaView edges={['bottom']} style={styles.safeFill}>
+    <SafeAreaView edges={['top', 'bottom']} style={styles.safeFill}>
       {content}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeFill: { flex: 1, backgroundColor: colors.night },
-  screen: { flex: 1, backgroundColor: colors.night, padding: 16, paddingTop: 48, paddingBottom: 28, gap: 16 },
+  safeFill: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: colors.bg, padding: 16, paddingBottom: 24, gap: 16 },
   cardsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  overlap: { marginLeft: -22 },
-  overlapSmall: { marginLeft: -18 },
-  question: { color: colors.cream, fontSize: 30, fontWeight: '800', textAlign: 'center', marginVertical: 18 },
-  optionsRow: { flexDirection: 'row', gap: 10 },
-  actionButtons: { gap: 10 },
-  valuesRow: { flexDirection: 'row', justifyContent: 'space-around', width: '70%', marginTop: 14 },
-  cardValue: { color: colors.muted, fontSize: 34, fontWeight: '800' },
-  valuePos: { color: colors.mint },
-  valueNeg: { color: colors.salmon },
-  explainAnswer: { color: colors.cream, fontSize: 56, fontWeight: '900', marginTop: 10 },
-  banner: { backgroundColor: colors.salmonBg, borderRadius: 22, padding: 18, gap: 6 },
-  bannerOk: { backgroundColor: colors.mint },
-  bannerTitle: { color: '#3B0F0A', fontSize: 20, fontWeight: '800' },
-  bannerBody: { color: '#3B0F0A', fontSize: 16, lineHeight: 21 },
-  dealerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  handCaption: { color: colors.cream, fontSize: 18, fontWeight: '700', textAlign: 'center', marginVertical: 10 },
-  clock: { color: colors.gold, fontSize: 22, fontWeight: '800', textAlign: 'center' },
-  sequenceRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, paddingHorizontal: 8 },
-  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 20, minHeight: 72 },
-  stepperBtn: { width: 76 },
-  stepperValue: { color: colors.gold, fontSize: 48, fontWeight: '900', minWidth: 110, textAlign: 'center' },
-  score: { color: colors.gold, fontSize: 96, fontWeight: '900', textAlign: 'center', lineHeight: 104, marginTop: 24 },
-  scoreSub: { color: colors.cream, fontSize: 22, fontWeight: '700', textAlign: 'center' },
+  overlap: { marginLeft: -20 },
+  overlapSmall: { marginLeft: -20 },
+  question: {
+    color: colors.cardFace,
+    fontFamily: fonts.semibold,
+    fontSize: 28,
+    textAlign: 'center',
+    marginVertical: 16,
+  },
+  optionsRow: { flexDirection: 'row', gap: 8 },
+  actionButtons: { gap: 8 },
+  valuesRow: { flexDirection: 'row', justifyContent: 'space-around', width: '70%', marginTop: 16 },
+  cardValue: { color: colors.cardFace, fontFamily: fonts.semibold, fontSize: 32, fontVariant: ['tabular-nums'] },
+  valuePos: { color: colors.positive },
+  valueNeg: { color: colors.negativeSoft },
+  explainAnswer: {
+    color: colors.cardFace,
+    fontFamily: fonts.semibold,
+    fontSize: 48,
+    marginTop: 8,
+    fontVariant: ['tabular-nums'],
+  },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 16,
+    padding: 16,
+    gap: 12,
+  },
+  bannerIcon: { marginTop: 2 },
+  bannerText: { flex: 1, gap: 4 },
+  bannerTitle: { color: colors.text, fontFamily: fonts.semibold, fontSize: 17 },
+  bannerBody: { color: colors.textSecondary, fontFamily: fonts.body, fontSize: 15, lineHeight: 21 },
+  dealerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
+  handCaption: {
+    color: colors.cardFace,
+    fontFamily: fonts.semibold,
+    fontSize: 16,
+    textAlign: 'center',
+    marginVertical: 8,
+  },
+  clock: {
+    color: colors.accent,
+    fontFamily: fonts.semibold,
+    fontSize: 18,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+  },
+  sequenceRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 8 },
+  stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16, minHeight: 64 },
+  stepperBtn: { width: 72 },
+  stepperValue: {
+    color: colors.text,
+    fontFamily: fonts.semibold,
+    fontSize: 40,
+    minWidth: 104,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+  },
+  score: {
+    color: colors.accent,
+    fontFamily: fonts.semibold,
+    fontSize: 72,
+    textAlign: 'center',
+    lineHeight: 84,
+    marginTop: 16,
+    fontVariant: ['tabular-nums'],
+  },
+  scoreSub: { color: colors.textSecondary, fontFamily: fonts.body, fontSize: 16, textAlign: 'center' },
   resultPanel: { gap: 16 },
-  resultPanelTitle: { color: colors.cream, fontSize: 20, fontWeight: '700', textAlign: 'center' },
-  resultAnswer: { color: colors.cream, fontSize: 34, fontWeight: '900', textAlign: 'center', marginTop: 12 },
-  resultLine: { color: colors.cream, fontSize: 18, textAlign: 'center' },
+  resultPanelTitle: { color: colors.cardFace, fontFamily: fonts.semibold, fontSize: 18, textAlign: 'center' },
+  resultAnswer: {
+    color: colors.cardFace,
+    fontFamily: fonts.semibold,
+    fontSize: 32,
+    textAlign: 'center',
+    marginTop: 12,
+    fontVariant: ['tabular-nums'],
+  },
+  resultLine: { color: colors.cardFace, fontFamily: fonts.body, fontSize: 17, textAlign: 'center' },
   cardCell: { position: 'relative' },
   cardBadgeWrap: {
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: -14,
+    bottom: -16,
     alignItems: 'center',
     zIndex: 5,
   },
   cardBadge: {
-    backgroundColor: colors.night,
+    backgroundColor: colors.bg,
     borderWidth: 1,
     borderColor: colors.feltBorder,
-    borderRadius: 999,
+    borderRadius: 8,
     paddingHorizontal: 12,
-    paddingVertical: 3,
+    paddingVertical: 4,
   },
-  cardBadgeText: { color: colors.cream, fontSize: 17, fontWeight: '800' },
-  tapHint: { color: colors.muted, fontSize: 15, textAlign: 'center', marginTop: 14 },
+  cardBadgeText: { color: colors.text, fontFamily: fonts.semibold, fontSize: 15, fontVariant: ['tabular-nums'] },
+  tapHint: { color: colors.cardFace, fontFamily: fonts.body, fontSize: 14, textAlign: 'center', marginTop: 16, opacity: 0.8 },
   sheetBackdrop: { flex: 1, backgroundColor: 'rgba(3, 6, 20, 0.72)', justifyContent: 'flex-end' },
   sheetPanel: {
-    backgroundColor: colors.night,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
     borderWidth: 1,
-    borderColor: colors.feltBorder,
+    borderColor: colors.line,
     padding: 16,
-    paddingBottom: 28,
+    paddingBottom: 24,
     maxHeight: '82%',
     gap: 12,
   },
   sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sheetTitle: { color: colors.cream, fontSize: 22, fontWeight: '800' },
+  sheetTitle: { color: colors.text, fontFamily: fonts.semibold, fontSize: 20 },
   sheetClose: {
     width: 44,
     height: 44,
-    borderRadius: 14,
-    backgroundColor: colors.nightRaised,
+    borderRadius: 10,
+    backgroundColor: colors.raised,
+    borderWidth: 1,
+    borderColor: colors.line,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sheetCloseText: { color: colors.cream, fontSize: 18, fontWeight: '700' },
 });
