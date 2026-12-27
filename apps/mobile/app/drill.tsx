@@ -326,7 +326,7 @@ function PairDrill({ seed, pair, skillOverride, lessonIdFor, exerciseKey }: { se
           <>
             <Text style={styles.question}>{pair ? '¿Cuánto suman?' : '¿Cuánto vale?'}</Text>
             <CardsRow cards={cards} size={160} onCardPress={(card) => setHint((prev) => (prev === card ? null : card))} hintCard={hint} />
-            {!hint && <Text style={styles.tapHint}>Toca una carta para ver su valor</Text>}
+            <Text style={[styles.tapHint, hint ? styles.tapHintHidden : undefined]}>Toca una carta para ver su valor</Text>
         {flash && <CorrectPill />}
           </>
         )}
@@ -494,7 +494,7 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
           hintCard={hint}
         />
         <Text style={styles.handCaption}>{label}</Text>
-        {!hint && !wrong && <Text style={styles.tapHint}>Toca una carta para ver su valor</Text>}
+        <Text style={[styles.tapHint, hint || wrong ? styles.tapHintHidden : undefined]}>Toca una carta para ver su valor</Text>
         {flash && <CorrectPill />}
       </Felt>
       {wrong ? (
@@ -617,7 +617,7 @@ function SequenceDrill({ seed, len = 5, skillOverride, lessonIdFor, exerciseKey 
             </View>
           ))}
         </View>
-        {!hint && <Text style={styles.tapHint}>Toca una carta para ver su valor</Text>}
+        <Text style={[styles.tapHint, hint ? styles.tapHintHidden : undefined]}>Toca una carta para ver su valor</Text>
         {flash && <CorrectPill />}
       </Felt>
       {wrong ? (
@@ -736,7 +736,7 @@ function ShoeDrill({ seed, skillOverride, lessonIdFor, exerciseKey }: { seed: nu
             {hint === card && <CardBadge card={card} />}
           </View>
         </View>
-        {!hint && <Text style={styles.tapHint}>Toca la carta para ver su valor</Text>}
+        <Text style={[styles.tapHint, hint ? styles.tapHintHidden : undefined]}>Toca la carta para ver su valor</Text>
       </Felt>
       <Button
         label="Siguiente"
@@ -851,7 +851,7 @@ function RoundDrill({ seed, skillOverride, lessonIdFor, exerciseKey }: { seed: n
           onCardPress={phase === 'reveal' ? undefined : (card) => setHint((prev) => (prev === card ? null : card))}
           hintCard={phase === 'reveal' ? null : hint}
         />
-        {!hint && phase !== 'reveal' && <Text style={styles.tapHint}>Toca una carta para ver su valor</Text>}
+        <Text style={[styles.tapHint, hint || phase === 'reveal' ? styles.tapHintHidden : undefined]}>Toca una carta para ver su valor</Text>
       </Felt>
       {phase === 'observe' && <Button label="Ya la tengo" onPress={() => setPhase('answer')} />}
       {phase === 'answer' && (
@@ -1053,6 +1053,7 @@ const styles = StyleSheet.create({
   },
   cardBadgeText: { color: colors.text, fontFamily: fonts.semibold, fontSize: 15, fontVariant: ['tabular-nums'] },
   tapHint: { color: colors.cardFace, fontFamily: fonts.body, fontSize: 14, textAlign: 'center', marginTop: 16, opacity: 0.8 },
+  tapHintHidden: { opacity: 0 },
   correctPill: {
     position: 'absolute',
     bottom: 12,
