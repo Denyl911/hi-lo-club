@@ -8,7 +8,7 @@ import {
   reviewSrsCard,
   type MasteryState,
 } from '@bcg/engine';
-import { dueSrsKeys, todayKey, type Skill } from './progress';
+import { dueSrsKeys, starsForResult, todayKey, type Skill } from './progress';
 
 const KEY = 'bcg-progress-v1';
 
@@ -63,6 +63,7 @@ interface ProgressState {
   mastery: Partial<Record<Skill, MasteryState>>;
   bests: Partial<Record<string, Best>>;
   shoeExact: boolean;
+  stars: Record<string, number>;
   completedLessons: string[];
   srsCards: Record<string, StoredSrsCard>;
   telemetryOptIn: boolean;
@@ -85,6 +86,7 @@ type Persisted = Pick<
   | 'mastery'
   | 'bests'
   | 'shoeExact'
+  | 'stars'
   | 'completedLessons'
   | 'srsCards'
   | 'telemetryOptIn'
@@ -119,6 +121,7 @@ function persist(state: ProgressState) {
     mastery: state.mastery,
     bests: state.bests,
     shoeExact: state.shoeExact,
+    stars: state.stars,
     completedLessons: state.completedLessons,
     srsCards: state.srsCards,
     telemetryOptIn: state.telemetryOptIn,
@@ -144,6 +147,7 @@ export const useProgress = create<ProgressState>((set, get) => ({
   mastery: {},
   bests: {},
   shoeExact: false,
+  stars: {},
   completedLessons: [],
   srsCards: {},
   telemetryOptIn: false,
@@ -157,6 +161,7 @@ export const useProgress = create<ProgressState>((set, get) => ({
         set({
           ...parsed,
           completedLessons: parsed.completedLessons ?? [],
+          stars: parsed.stars ?? {},
           srsCards: parsed.srsCards ?? {},
           telemetryOptIn: parsed.telemetryOptIn ?? false,
           telemetry: {
@@ -252,8 +257,16 @@ export const useProgress = create<ProgressState>((set, get) => ({
       !state.completedLessons.includes(lessonId);
     const lessonCompletedNow =
       !!lessonId && !state.completedLessons.includes(lessonId);
+    const newBest = isBetter(key, best, state.bests[key]);
+    const earned = starsForResult(key, best);
+    let stars = state.stars;
+    if (earned > 0) {
+      stars = { ...state.stars, [key]: Math.max(state.stars[key] ?? 0, earned) };
+      if (lessonCompletedNow) stars[lessonId!] = Math.max(stars[lessonId!] ?? 0, earned);
+    }
     set({
-      bests: isBetter(key, best, state.bests[key]) ? { ...state.bests, [key]: best } : state.bests,
+      stars,
+      bests: newBest ? { ...state.bests, [key]: best } : state.bests,
       telemetry: state.telemetryOptIn
         ? {
             ...state.telemetry,

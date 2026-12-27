@@ -1,6 +1,16 @@
 import { describe, expect, test } from 'bun:test';
 import { createMastery, recordAttempt } from '@bcg/engine';
-import { dueSrsKeys, isSkillDone, levelInfo, recommendToday, streakDays, type Skill } from './progress';
+import {
+  applyStreakFreezes,
+  dueSrsKeys,
+  evaluateAchievements,
+  isSkillDone,
+  levelInfo,
+  recommendToday,
+  starsForResult,
+  streakDays,
+  type Skill,
+} from './progress';
 
 describe('progress helpers', () => {
   test('streak counts consecutive goal days ending today', () => {
@@ -92,5 +102,47 @@ describe('progress helpers', () => {
       state = recordAttempt(state, { correct: true, responseMs: 800, now: 1000 * 60 * 60 * 24 * i });
     }
     expect(isSkillDone(state)).toBe(true);
+  });
+
+  test('starsForResult rewards accuracy and speed; exact shoe by time', () => {
+    expect(starsForResult('value-rapid', { correct: 7, total: 10, avgMs: 900 })).toBe(0);
+    expect(starsForResult('value-rapid', { correct: 9, total: 10, avgMs: 900 })).toBe(1);
+    expect(starsForResult('value-rapid', { correct: 10, total: 10, avgMs: 2500 })).toBe(2);
+    expect(starsForResult('value-rapid', { correct: 10, total: 10, avgMs: 900 })).toBe(3);
+    expect(starsForResult('strategy', { correct: 10, total: 10, avgMs: 2900 })).toBe(3);
+    expect(starsForResult('count-shoe', { correct: 1, total: 1, avgMs: 45000, seconds: 45 })).toBe(2);
+    expect(starsForResult('count-shoe', { correct: 1, total: 1, avgMs: 35000, seconds: 35 })).toBe(3);
+    expect(starsForResult('count-shoe', { correct: 0, total: 1, avgMs: 35000, seconds: 35 })).toBe(0);
+  });
+
+  const met = (days: string[]) => Object.fromEntries(days.map((d) => [d, 20]));
+
+  test('applyStreakFreezes earns a freeze every 7 met days, capped at 2', () => {
+    const seven: string[] = [];
+    for (let i = 1; i <= 7; i += 1) seven.push(`2026-12-${String(i).padStart(2, '0')}`);
+    expect(applyStreakFreezes(met(seven), 20, '2026-12-07')).toEqual({ streak: 7, freezes: 1, longest: 7, metDays: 7 });
+    const twentyEight = [...seven];
+    for (let i = 8; i <= 28; i += 1) twentyEight.push(`2026-12-${String(i).padStart(2, '0')}`);
+    expect(applyStreakFreezes(met(twentyEight), 20, '2026-12-28').freezes).toBe(2);
+  });
+
+  test('applyStreakFreezes spends a freeze on a missed day and keeps the streak', () => {
+    const days = ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07', '2026-12-09'];
+    // 8 días cumplidos (falta el 08) y hoy 09 cumplido: protector ganado y gastado.
+    expect(applyStreakFreezes(met(days), 20, '2026-12-09')).toEqual({ streak: 8, freezes: 0, longest: 8, metDays: 8 });
+  });
+
+  test('applyStreakFreezes resets without freezes and ignores a pending today', () => {
+    const days = ['2026-12-01', '2026-12-02', '2026-12-04'];
+    expect(applyStreakFreezes(met(days), 20, '2026-12-04')).toEqual({ streak: 1, freezes: 0, longest: 2, metDays: 3 });
+    expect(applyStreakFreezes(met(days), 20, '2026-12-05')).toEqual({ streak: 1, freezes: 0, longest: 2, metDays: 3 });
+  });
+
+  test('evaluateAchievements unlocks the five MVP achievements', () => {
+    const none = evaluateAchievements({ shoeExact: false, strategyBestStreak: 0, longestStreak: 0 });
+    expect(none.every((a) => !a.unlocked)).toBe(true);
+    const all = evaluateAchievements({ shoeExact: true, shoeSeconds: 39, strategyBestStreak: 50, longestStreak: 30 });
+    expect(all.every((a) => a.unlocked)).toBe(true);
+    expect(all.map((a) => a.id)).toEqual(['first-shoe', 'fast-shoe', 'streak-50', 'streak-7', 'streak-30']);
   });
 });

@@ -1,31 +1,28 @@
 import { Pressable, ScrollView, Switch, Text, View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Feather } from '@expo/vector-icons';
 import { CardBack } from '../../src/components/Card';
 import { useProgress } from '../../src/store';
-import { levelInfo, streakDays } from '../../src/progress';
+import { applyStreakFreezes, evaluateAchievements, levelInfo, type Achievement } from '../../src/progress';
 import { colors, fonts, fmtSeconds } from '../../src/theme';
-
-interface Achievement {
-  label: string;
-  glyph?: string;
-  text?: string;
-  done?: boolean;
-}
 
 const LEVEL_NAMES = ['Turista de casino', 'Contador novel', 'Ojo de pitón', 'Tiburón de fieltro'];
 
 function AchievementTile({ item }: { item: Achievement }) {
+  const icon = item.icon as keyof typeof Feather.glyphMap;
   return (
     <View style={styles.tileWrap}>
-      {item.done ? (
+      {item.unlocked ? (
         <View style={styles.tileUnlocked}>
-          <Text style={styles.tileGlyph}>{item.glyph}</Text>
+          <Feather name={icon} size={30} color={colors.ink} />
         </View>
       ) : (
         <View style={styles.tileLocked}>
           <CardBack width={96} height={136} />
-          <Text style={styles.tileLockedText}>{item.text}</Text>
+          <View style={styles.tileLockedIcon}>
+            <Feather name={icon} size={26} color={colors.cardFace} />
+          </View>
         </View>
       )}
       <Text style={styles.tileLabel}>{item.label}</Text>
@@ -47,18 +44,18 @@ export default function ProfileScreen() {
   const setTelemetryOptIn = useProgress((s) => s.setTelemetryOptIn);
 
   const { level, into, faltan } = levelInfo(xp);
-  const streak = streakDays(daily, goalXp);
+  const streakInfo = applyStreakFreezes(daily, goalXp);
+  const streak = streakInfo.streak;
   const shoeSeconds = bests['count-shoe']?.seconds;
   const pairAvg = bests['cancel-pair'] ? fmtSeconds(bests['cancel-pair'].avgMs / 1000) : '—';
 
-  const ACHIEVEMENTS: Achievement[] = [
-    { label: 'Primer mazo exacto', glyph: 'A ♠', done: shoeExact },
-    { label: 'Mazo veloz', text: '40s', done: shoeSeconds !== undefined && shoeSeconds <= 40 },
-    { label: 'Jugadas seguidas', text: '50', done: (mastery.estrategia?.bestStreak ?? 0) >= 50 },
-    { label: 'Días de racha', text: '7', done: streak >= 7 },
-    { label: 'Días de racha', text: '30', done: streak >= 30 },
-  ];
-  const achieved = ACHIEVEMENTS.filter((a) => a.done).length;
+  const ACHIEVEMENTS = evaluateAchievements({
+    shoeExact,
+    shoeSeconds,
+    strategyBestStreak: mastery.estrategia?.bestStreak ?? 0,
+    longestStreak: streakInfo.longest,
+  });
+  const achieved = ACHIEVEMENTS.filter((a) => a.unlocked).length;
 
   return (
     <ScrollView
@@ -87,10 +84,17 @@ export default function ProfileScreen() {
         ))}
       </View>
 
+      <View style={styles.freezeRow}>
+        <Feather name="shield" size={15} color={colors.accent} />
+        <Text style={styles.muted}>
+          Protectores de racha: {streakInfo.freezes} de 2 (se gana 1 cada 7 días cumplidos)
+        </Text>
+      </View>
+
       <Text style={styles.section}>Logros, {achieved} de 5</Text>
       <View style={styles.grid}>
         {ACHIEVEMENTS.map((item) => (
-          <AchievementTile key={item.label + (item.text ?? '')} item={item} />
+          <AchievementTile key={item.id} item={item} />
         ))}
       </View>
 
@@ -164,14 +168,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tileGlyph: { color: colors.ink, fontFamily: fonts.semibold, fontSize: 24 },
   tileLocked: { width: 96, height: 136, alignItems: 'center', justifyContent: 'center' },
-  tileLockedText: {
-    position: 'absolute',
-    color: colors.cardFace,
-    fontFamily: fonts.semibold,
-    fontSize: 20,
-  },
+  tileLockedIcon: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
+  freezeRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   tileLabel: {
     color: colors.textSecondary,
     fontFamily: fonts.body,

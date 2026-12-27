@@ -41,7 +41,15 @@ const STATIC_SECTIONS: Section[] = [
   },
 ];
 
-function NodeTile({ node, onOpen }: { node: Node; onOpen: (lessonId: string) => void }) {
+function NodeTile({
+  node,
+  onOpen,
+  stars = 0,
+}: {
+  node: Node;
+  onOpen: (lessonId: string) => void;
+  stars?: number;
+}) {
   if (node.state === 'current') {
     return (
       <Pressable
@@ -80,6 +88,12 @@ function NodeTile({ node, onOpen }: { node: Node; onOpen: (lessonId: string) => 
       >
         {inner}
         <Text style={styles.nodeLabel}>{node.label}</Text>
+        {stars > 0 && (
+          <Text style={styles.nodeStars}>
+            {'★'.repeat(stars)}
+            <Text style={styles.nodeStarsEmpty}>{'★'.repeat(3 - stars)}</Text>
+          </Text>
+        )}
       </Pressable>
     );
   }
@@ -101,6 +115,7 @@ export default function CaminoScreen() {
   const insets = useSafeAreaInsets();
   const mastery = useProgress((s) => s.mastery);
   const completedLessons = useProgress((s) => s.completedLessons);
+  const stars = useProgress((s) => s.stars);
   const openLesson = (id: string) => router.push({ pathname: '/lesson', params: { id } });
 
   const antesChain = [
@@ -180,7 +195,12 @@ export default function CaminoScreen() {
             </View>
             <View style={[styles.row, section.nodes.length < 4 && styles.rowStart]}>
               {section.nodes.map((node) => (
-                <NodeTile key={node.label} node={node} onOpen={openLesson} />
+                <NodeTile
+                  key={node.label}
+                  node={node}
+                  onOpen={openLesson}
+                  stars={node.lessonId ? (stars[node.lessonId] ?? 0) : 0}
+                />
               ))}
             </View>
           </View>
@@ -233,4 +253,6 @@ const styles = StyleSheet.create({
   },
   nodeCurrentText: { color: colors.bg, fontFamily: fonts.semibold, fontSize: 16 },
   nodeLabel: { color: colors.textSecondary, fontFamily: fonts.body, fontSize: 13, textAlign: 'center' },
+  nodeStars: { color: colors.accent, fontSize: 13, letterSpacing: 2 },
+  nodeStarsEmpty: { color: colors.textMuted },
 });

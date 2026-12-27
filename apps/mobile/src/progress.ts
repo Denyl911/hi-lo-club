@@ -125,3 +125,106 @@ export function recommendToday(input: {
   const skill = (practiced[0]?.[0] as Skill | undefined) ?? 'pares';
   return { kind: 'drill', type: SKILL_DRILL[skill], skill, reason: 'weakest' };
 }
+
+/**
+ * Estrellas de un resultado (DESIGN.md §5/§6): precisión y velocidad.
+ * Mazo exacto: ≤40 s = 3, ≤60 s = 2, exacto más lento = 1.
+ * shortcut: umbrales provisionales de velocidad por drill; calibrar con testers.
+ */
+const SPEED_LIMIT_MS: Record<string, number> = {
+  'value-rapid': 1200,
+  'cancel-pair': 1500,
+  'count-sequence': 1000,
+  strategy: 3000,
+};
+
+export function starsForResult(
+  key: string,
+  result: { correct: number; total: number; avgMs: number; seconds?: number },
+): number {
+  if (key === 'count-shoe') {
+    if (result.correct < 1) return 0;
+    const seconds = result.seconds ?? Infinity;
+    return seconds <= 40 ? 3 : seconds <= 60 ? 2 : 1;
+  }
+  if (result.total === 0) return 0;
+  const accuracy = result.correct / result.total;
+  if (accuracy < 0.8) return 0;
+  if (accuracy < 0.95) return 1;
+  return result.avgMs <= (SPEED_LIMIT_MS[key] ?? 2000) ? 3 : 2;
+}
+
+export interface StreakResult {
+  streak: number;
+  freezes: number;
+  longest: number;
+  metDays: number;
+}
+
+/**
+ * Racha con protectores (DESIGN.md §5): se gana 1 por cada 7 días cumplidos
+ * (máx. 2 en stock); un día pasado sin cumplir lo consume y mantiene la
+ * racha, o la corta si no hay protectores. Hoy sin cumplir aún no consume.
+ * Se recalcula desde el historial diario: sin estado nuevo que persistir.
+ */
+export function applyStreakFreezes(
+  daily: Record<string, number>,
+  goalXp: number,
+  today: string = todayKey(),
+): StreakResult {
+  const firstDay = Object.keys(daily).sort()[0];
+  if (!firstDay) return { streak: 0, freezes: 0, longest: 0, metDays: 0 };
+  let streak = 0;
+  let freezes = 0;
+  let longest = 0;
+  let metDays = 0;
+  let cursor = firstDay;
+  for (;;) {
+    const met = (daily[cursor] ?? 0) >= goalXp;
+    if (met) {
+      streak += 1;
+      longest = Math.max(longest, streak);
+      metDays += 1;
+      if (metDays % 7 === 0) freezes = Math.min(2, freezes + 1);
+    } else if (cursor !== today) {
+      if (streak > 0 && freezes > 0) freezes -= 1;
+      else streak = 0;
+    }
+    if (cursor === today) break;
+    cursor = shiftKey(cursor, 1);
+  }
+  return { streak, freezes, longest, metDays };
+}
+
+export interface Achievement {
+  id: string;
+  label: string;
+  icon: string;
+  unlocked: boolean;
+}
+
+/** Los 5 logros del MVP (DESIGN.md §6), derivados del estado persistido. */
+export function evaluateAchievements(input: {
+  shoeExact: boolean;
+  shoeSeconds?: number;
+  strategyBestStreak: number;
+  longestStreak: number;
+}): Achievement[] {
+  return [
+    { id: 'first-shoe', label: 'Primer mazo exacto', icon: 'target', unlocked: input.shoeExact },
+    {
+      id: 'fast-shoe',
+      label: 'Mazo en menos de 40 s',
+      icon: 'zap',
+      unlocked: input.shoeSeconds !== undefined && input.shoeSeconds <= 40,
+    },
+    {
+      id: 'streak-50',
+      label: '50 decisiones seguidas',
+      icon: 'repeat',
+      unlocked: input.strategyBestStreak >= 50,
+    },
+    { id: 'streak-7', label: 'Racha de 7 días', icon: 'calendar', unlocked: input.longestStreak >= 7 },
+    { id: 'streak-30', label: 'Racha de 30 días', icon: 'award', unlocked: input.longestStreak >= 30 },
+  ];
+}

@@ -8,7 +8,7 @@ import { Felt } from '../../src/components/ui';
 import { useProgress } from '../../src/store';
 import { lessonsById } from '@bcg/content';
 import type { Rank, Suit } from '@bcg/engine';
-import { dueSrsKeys, isSkillDone, recommendToday, streakDays, todayKey, type Skill } from '../../src/progress';
+import { applyStreakFreezes, dueSrsKeys, isSkillDone, recommendToday, todayKey, type Skill } from '../../src/progress';
 import { colors, fonts } from '../../src/theme';
 
 type StepState = 'done' | 'current' | 'locked';
@@ -20,7 +20,8 @@ export default function TodayScreen() {
   const goalXp = useProgress((s) => s.goalXp);
   const mastery = useProgress((s) => s.mastery);
 
-  const streak = streakDays(daily, goalXp);
+  const streakInfo = applyStreakFreezes(daily, goalXp);
+  const streak = streakInfo.streak;
   const todayXp = daily[todayKey()] ?? 0;
   const secuencia: { label: string; skill: 'valores' | 'pares' | 'mazo' }[] = [
     { label: 'Valores', skill: 'valores' },
@@ -132,9 +133,16 @@ export default function TodayScreen() {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.header}>
-        <Text style={styles.meta}>
-          Racha: {streak} {streak === 1 ? 'día' : 'días'}
-        </Text>
+        <View style={styles.streakRow}>
+          <Text style={styles.meta}>
+            Racha: {streak} {streak === 1 ? 'día' : 'días'}
+          </Text>
+          {streakInfo.freezes > 0 && (
+            <Text style={styles.meta}>
+              <Feather name="shield" size={13} color={colors.accent} /> {streakInfo.freezes}
+            </Text>
+          )}
+        </View>
         <Text style={styles.meta}>
           {todayXp}/{goalXp} XP
         </Text>
@@ -189,6 +197,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 24, gap: 16 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  streakRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   meta: {
     color: colors.textSecondary,
     fontFamily: fonts.semibold,

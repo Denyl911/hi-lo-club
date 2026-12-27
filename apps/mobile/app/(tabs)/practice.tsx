@@ -30,6 +30,7 @@ export default function PracticeScreen() {
   const insets = useSafeAreaInsets();
   const bests = useProgress((s) => s.bests);
   const mastery = useProgress((s) => s.mastery);
+  const stars = useProgress((s) => s.stars);
   const srsCards = useProgress((s) => s.srsCards);
   const play = (type: ExerciseType) => router.push({ pathname: '/drill', params: { type } });
   const playSrs = () => router.push({ pathname: '/drill', params: { type: 'strategy', srs: '1' } });
@@ -81,7 +82,12 @@ export default function PracticeScreen() {
               <Feather name={mode.icon} size={20} color={colors.textSecondary} />
             </View>
             <Text style={styles.rowTitle}>{mode.title}</Text>
-            <Text style={styles.rowDetail}>{mode.detail}</Text>
+            <Text style={styles.rowDetail}>
+              {mode.detail}
+              {mode.type && (stars[mode.type] ?? 0) > 0 ? (
+                <Text style={styles.rowStars}> {'★'.repeat(stars[mode.type]!)}</Text>
+              ) : null}
+            </Text>
           </Pressable>
         ))}
       </View>
@@ -127,4 +133,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontVariant: ['tabular-nums'],
   },
+  rowStars: { color: colors.accent },
 });
