@@ -390,6 +390,7 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
   const [showGuide, setShowGuide] = useState(false);
   const [assisted, setAssisted] = useState(false);
   const [flash, setFlash] = useState(false);
+  const [hint, setHint] = useState<Card | null>(null);
 
   useEffect(() => {
     if (!done || finishedRef.current) return;
@@ -422,6 +423,7 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
     setWrong(false);
     setAssisted(false);
     setShowGuide(false);
+    setHint(null);
     if (index + 1 >= exercises.length) setDone(true);
     else setIndex(index + 1);
   };
@@ -471,13 +473,28 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
       <Felt>
         <Text style={styles.handCaption}>Crupier</Text>
         <View style={styles.dealerRow}>
-          <CardView rank={ex.dealerUp.rank} suit={ex.dealerUp.suit} size={98} />
+          <View style={styles.cardCell}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Valor de la carta ${ex.dealerUp.rank}`}
+              onPress={() => setHint((prev) => (prev === ex.dealerUp ? null : ex.dealerUp))}
+            >
+              <CardView rank={ex.dealerUp.rank} suit={ex.dealerUp.suit} size={98} />
+            </Pressable>
+            {hint === ex.dealerUp && <CardBadge card={ex.dealerUp} />}
+          </View>
           <View style={styles.overlapSmall}>
             <CardBack width={98} />
           </View>
         </View>
-        <CardsRow cards={ex.hand} size={124} />
+        <CardsRow
+          cards={ex.hand}
+          size={124}
+          onCardPress={(card) => setHint((prev) => (prev === card ? null : card))}
+          hintCard={hint}
+        />
         <Text style={styles.handCaption}>{label}</Text>
+        {!hint && !wrong && <Text style={styles.tapHint}>Toca una carta para ver su valor</Text>}
         {flash && <CorrectPill />}
       </Felt>
       {wrong ? (
@@ -746,6 +763,7 @@ function RoundDrill({ seed, skillOverride, lessonIdFor, exerciseKey }: { seed: n
   const [times, setTimes] = useState<number[]>([]);
   const [guess, setGuess] = useState(0);
   const [phase, setPhase] = useState<'observe' | 'answer' | 'reveal' | 'done'>('observe');
+  const [hint, setHint] = useState<Card | null>(null);
 
   useEffect(() => {
     if (phase !== 'done' || finishedRef.current) return;
@@ -760,6 +778,7 @@ function RoundDrill({ seed, skillOverride, lessonIdFor, exerciseKey }: { seed: n
   const advance = () => {
     reset();
     setGuess(0);
+    setHint(null);
     if (index + 1 >= exercises.length) setPhase('done');
     else {
       setIndex(index + 1);
@@ -793,7 +812,16 @@ function RoundDrill({ seed, skillOverride, lessonIdFor, exerciseKey }: { seed: n
       </View>
     ) : (
       <View style={styles.dealerRow}>
-        <CardView rank={ex.dealerUp.rank} suit={ex.dealerUp.suit} size={96} />
+        <View style={styles.cardCell}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Valor de la carta ${ex.dealerUp.rank}`}
+            onPress={() => setHint((prev) => (prev === ex.dealerUp ? null : ex.dealerUp))}
+          >
+            <CardView rank={ex.dealerUp.rank} suit={ex.dealerUp.suit} size={96} />
+          </Pressable>
+          {hint === ex.dealerUp && <CardBadge card={ex.dealerUp} />}
+        </View>
         <View style={styles.overlapSmall}>
           <CardBack width={96} />
         </View>
@@ -816,7 +844,14 @@ function RoundDrill({ seed, skillOverride, lessonIdFor, exerciseKey }: { seed: n
             <Text style={styles.explainAnswer}>= {fmtSigned(ex.answer)}</Text>
           </>
         )}
-        <CardsRow cards={ex.playerCards} size={92} tilt={false} />
+        <CardsRow
+          cards={ex.playerCards}
+          size={92}
+          tilt={false}
+          onCardPress={phase === 'reveal' ? undefined : (card) => setHint((prev) => (prev === card ? null : card))}
+          hintCard={phase === 'reveal' ? null : hint}
+        />
+        {!hint && phase !== 'reveal' && <Text style={styles.tapHint}>Toca una carta para ver su valor</Text>}
       </Felt>
       {phase === 'observe' && <Button label="Ya la tengo" onPress={() => setPhase('answer')} />}
       {phase === 'answer' && (
