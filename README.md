@@ -7,6 +7,9 @@ ficticias, sin dinero real ni enlaces a casinos.
 
 ## Descargar
 
+Demo web jugable: <https://denyl911.github.io/hi-lo-club> (build automática
+con GitHub Actions en cada push a `master` que toque la app o el contenido).
+
 APK pre-alfa en [GitHub Releases](https://github.com/Denyl911/hi-lo-club/releases)
 (`v0.1.0-prealpha`). Solo Android (iOS no está probado). Lleva firma de
 depuración local: se instala sin problemas, pero tendrás que desinstalarlo

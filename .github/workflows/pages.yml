@@ -1,0 +1,44 @@
+name: Deploy web demo to GitHub Pages
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/**'
+      - 'bun.lock'
+      - 'package.json'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Export web build
+        working-directory: apps/mobile
+        run: bun run export:web
+      - name: SPA fallback for GitHub Pages
+        run: cp apps/mobile/dist-web/index.html apps/mobile/dist-web/404.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/mobile/dist-web
+      - id: deployment
+        uses: actions/deploy-pages@v4
