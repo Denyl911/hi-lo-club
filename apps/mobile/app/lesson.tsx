@@ -194,6 +194,7 @@ export default function LessonScreen() {
             ))}
           </View>
           <Button label="Volver a leer la teoría" variant="secondary" onPress={() => setStep(theory.length - 1)} />
+          <Button label="Volver al Camino" onPress={() => router.replace('/camino')} />
         </>
       )}
     </View>

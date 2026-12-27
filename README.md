@@ -2,18 +2,14 @@
 
 Juego móvil para aprender a contar cartas en blackjack. Las sesiones duran
 3–5 minutos. El progreso se mide ejercicio a ejercicio (precisión y velocidad)
-y el repaso es repetición espaciada (FSRS). Es una app educativa: fichas
-ficticias, sin dinero real ni enlaces a casinos.
+y el repaso es repetición espaciada (FSRS).
 
 ## Descargar
 
-Demo web jugable: <https://denyl911.github.io/hi-lo-club> (build automática
-con GitHub Actions en cada push a `master` que toque la app o el contenido).
+Demo web: <https://denyl911.github.io/hi-lo-club> .
 
 APK pre-alfa en [GitHub Releases](https://github.com/Denyl911/hi-lo-club/releases)
-(`v0.1.0-prealpha`). Solo Android (iOS no está probado). Lleva firma de
-depuración local: se instala sin problemas, pero tendrás que desinstalarlo
-cuando publiquemos la versión firmada oficialmente.
+(`v0.1.0-prealpha`). Solo Android (iOS no está probado).
 
 ## Qué incluye
 
@@ -62,8 +58,7 @@ Build release local (JDK 17): `bunx expo prebuild --platform android`, luego
   `deviation` lanza `UnsupportedSystemError`.
 - La tabla de estrategia es para 6 mazos S17 (contrastada con Wizard of Odds,
   ver `BASES.md`); falta la matriz por combinación de reglas.
-- Sin backend: el progreso vive solo en el dispositivo. El recordatorio de
-  las 20:00 puede llegar ~1 h tarde por el ahorro de batería (MIUI).
+- Sin backend: el progreso vive solo en el dispositivo.
 
 ## Licencia
 
