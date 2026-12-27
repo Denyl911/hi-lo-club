@@ -494,7 +494,6 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
           hintCard={hint}
         />
         <Text style={styles.handCaption}>{label}</Text>
-        <Text style={[styles.tapHint, hint || wrong ? styles.tapHintHidden : undefined]}>Toca una carta para ver su valor</Text>
         {flash && <CorrectPill />}
       </Felt>
       {wrong ? (
@@ -851,7 +850,6 @@ function RoundDrill({ seed, skillOverride, lessonIdFor, exerciseKey }: { seed: n
           onCardPress={phase === 'reveal' ? undefined : (card) => setHint((prev) => (prev === card ? null : card))}
           hintCard={phase === 'reveal' ? null : hint}
         />
-        <Text style={[styles.tapHint, hint || phase === 'reveal' ? styles.tapHintHidden : undefined]}>Toca una carta para ver su valor</Text>
       </Felt>
       {phase === 'observe' && <Button label="Ya la tengo" onPress={() => setPhase('answer')} />}
       {phase === 'answer' && (
