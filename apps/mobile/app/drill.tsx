@@ -22,6 +22,7 @@ import {
   type StrategyExercise,
   type ValueRapidExercise,
 } from '@bcg/engine';
+import { lessonsById } from '@bcg/content';
 import { useProgress } from '../src/store';
 import { CONTENT_SKILLS, dueSrsKeys, type Skill } from '../src/progress';
 import { CardBack, CardView } from '../src/components/Card';
@@ -198,7 +199,17 @@ interface ResultProps {
 
 function ResultView({ correct, total, timesMs, subtitle, panelTitle, panelBody }: Omit<ResultProps, 'onDone'>) {
   const router = useRouter();
+  const { lesson } = useLocalSearchParams<{ lesson?: string }>();
+  const lessonExercises = lesson ? (lessonsById.get(lesson)?.exercises.length ?? 0) : 0;
   const avg = timesMs.length ? timesMs.reduce((a, b) => a + b, 0) / timesMs.length / 1000 : 0;
+  // Desde una lección de un ejercicio, continuar cierra en el Camino; con
+  // varios, back() devuelve a su lista; sin lección, a la pantalla anterior.
+  const continuar = () =>
+    lessonExercises === 1
+      ? router.replace('/camino')
+      : router.canGoBack()
+        ? router.back()
+        : router.replace('/(tabs)/practice');
   return (
     <View style={styles.screen}>
       <Text style={styles.score}>
@@ -209,10 +220,7 @@ function ResultView({ correct, total, timesMs, subtitle, panelTitle, panelBody }
         <Text style={styles.resultPanelTitle}>{panelTitle}</Text>
         {panelBody}
       </Felt>
-      <Button
-        label="Continuar"
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/practice'))}
-      />
+      <Button label="Continuar" onPress={continuar} />
     </View>
   );
 }
