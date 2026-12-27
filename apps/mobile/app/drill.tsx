@@ -649,6 +649,7 @@ function ShoeDrill({ seed, skillOverride, lessonIdFor, exerciseKey }: { seed: nu
   const [seconds, setSeconds] = useState(0);
   const [guess, setGuess] = useState(0);
   const [phase, setPhase] = useState<'play' | 'answer' | 'done'>('play');
+  const [hint, setHint] = useState<Card | null>(null);
 
   useEffect(() => {
     if (phase !== 'play') return;
@@ -707,12 +708,26 @@ function ShoeDrill({ seed, skillOverride, lessonIdFor, exerciseKey }: { seed: nu
       <Felt>
         <CardBack width={96} />
         <View style={{ marginTop: 16 }}>
-          <CardView rank={card.rank} suit={card.suit} size={175} rotate={index % 2 === 0 ? 2 : -2} />
+          <View style={styles.cardCell}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Valor de la carta ${card.rank}`}
+              onPress={() => setHint((prev) => (prev === card ? null : card))}
+            >
+              <CardView rank={card.rank} suit={card.suit} size={175} rotate={index % 2 === 0 ? 2 : -2} />
+            </Pressable>
+            {hint === card && <CardBadge card={card} />}
+          </View>
         </View>
+        {!hint && <Text style={styles.tapHint}>Toca la carta para ver su valor</Text>}
       </Felt>
       <Button
         label="Siguiente"
-        onPress={() => (index + 1 >= total ? setPhase('answer') : setIndex(index + 1))}
+        onPress={() => {
+          setHint(null);
+          if (index + 1 >= total) setPhase('answer');
+          else setIndex(index + 1);
+        }}
       />
     </View>
   );
