@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, Text, View, StyleSheet } from 'react-native';
+import { Animated, Modal, Pressable, ScrollView, Text, View, StyleSheet } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -229,22 +229,32 @@ function useTimer(startedAt: React.RefObject<number>) {
  */
 function useStuckHint(active: boolean, resetKey: string, thresholdMs = 8000): boolean {
   const [stuckKey, setStuckKey] = useState<string | null>(null);
-  const [blinkOn, setBlinkOn] = useState(true);
   useEffect(() => {
     if (!active) return;
-    const timer = setTimeout(() => {
-      setBlinkOn(true);
-      setStuckKey(resetKey);
-    }, thresholdMs);
+    const timer = setTimeout(() => setStuckKey(resetKey), thresholdMs);
     return () => clearTimeout(timer);
   }, [active, resetKey, thresholdMs]);
-  const stuck = stuckKey === resetKey;
+  return stuckKey === resetKey;
+}
+
+/** Rótulo de ayuda con fade lento (recordatorio sin parpadeo seco). */
+function SlowHintText({ visible, text }: { visible: boolean; text: string }) {
+  const [opacity] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    if (!stuck) return;
-    const id = setInterval(() => setBlinkOn((v) => !v), 900);
-    return () => clearInterval(id);
-  }, [stuck]);
-  return stuck && blinkOn;
+    if (!visible) {
+      opacity.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: 0.85, duration: 1100, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 0.15, duration: 1100, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [visible, opacity]);
+  return <Animated.Text style={[styles.tapHint, { opacity }]}>{text}</Animated.Text>;
 }
 
 /** Valor relámpago y cancela el par: misma pantalla, 1 o 2 cartas. */
@@ -352,7 +362,11 @@ function PairDrill({ seed, pair, skillOverride, lessonIdFor, exerciseKey }: { se
           <>
             <Text style={styles.question}>{pair ? '¿Cuánto suman?' : '¿Cuánto vale?'}</Text>
             <CardsRow cards={cards} size={160} onCardPress={(card) => setHint((prev) => (prev === card ? null : card))} hintCard={hint} />
-            <Text style={[styles.tapHint, hint || (!exerciseKey && !slowHint) ? styles.tapHintHidden : undefined]}>Toca una carta para ver su valor</Text>
+            {exerciseKey ? (
+              <Text style={[styles.tapHint, hint ? styles.tapHintHidden : undefined]}>Toca una carta para ver su valor</Text>
+            ) : (
+              <SlowHintText visible={!hint && slowHint} text="Toca una carta para ver su valor" />
+            )}
         {flash && <CorrectPill />}
           </>
         )}
@@ -377,7 +391,7 @@ function GuideSheet({ ex, visible, onClose }: { ex: StrategyExercise; visible: b
   const highlight = useMemo(() => cellForHand(ex.hand, ex.dealerUp), [ex]);
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
       <Pressable accessibilityLabel="Cerrar guía" onPress={onClose} style={styles.sheetBackdrop}>
         <Pressable onPress={() => undefined} style={[styles.sheetPanel, { paddingBottom: insets.bottom + 16 }]}>
           <View style={styles.sheetHead}>
@@ -387,7 +401,7 @@ function GuideSheet({ ex, visible, onClose }: { ex: StrategyExercise; visible: b
             </Pressable>
           </View>
           <ScrollView showsVerticalScrollIndicator={false}>
-            <StrategyTable compact highlight={highlight} />
+            <StrategyTable key={`${ex.id}-${visible}`} compact highlight={highlight} />
           </ScrollView>
         </Pressable>
       </Pressable>
@@ -416,9 +430,6 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
   const [showGuide, setShowGuide] = useState(false);
   const [assisted, setAssisted] = useState(false);
   const [flash, setFlash] = useState(false);
-  const [hint, setHint] = useState<Card | null>(null);
-  const slowHint = useStuckHint(!wrong && !flash && !showGuide, `strat-${index}`);
-
   useEffect(() => {
     if (!done || finishedRef.current) return;
     finishedRef.current = true;
@@ -450,7 +461,6 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
     setWrong(false);
     setAssisted(false);
     setShowGuide(false);
-    setHint(null);
     if (index + 1 >= exercises.length) setDone(true);
     else setIndex(index + 1);
   };
@@ -500,28 +510,13 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
       <Felt>
         <Text style={styles.handCaption}>Crupier</Text>
         <View style={styles.dealerRow}>
-          <View style={styles.cardCell}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Valor de la carta ${ex.dealerUp.rank}`}
-              onPress={() => setHint((prev) => (prev === ex.dealerUp ? null : ex.dealerUp))}
-            >
-              <CardView rank={ex.dealerUp.rank} suit={ex.dealerUp.suit} size={98} />
-            </Pressable>
-            {hint === ex.dealerUp && <CardBadge card={ex.dealerUp} />}
-          </View>
+          <CardView rank={ex.dealerUp.rank} suit={ex.dealerUp.suit} size={98} />
           <View style={styles.overlapSmall}>
             <CardBack width={98} />
           </View>
         </View>
-        <CardsRow
-          cards={ex.hand}
-          size={124}
-          onCardPress={(card) => setHint((prev) => (prev === card ? null : card))}
-          hintCard={hint}
-        />
+        <CardsRow cards={ex.hand} size={124} />
         <Text style={styles.handCaption}>{label}</Text>
-        <Text style={[styles.tapHint, hint || wrong || !slowHint ? styles.tapHintHidden : undefined]}>Toca una carta para ver su valor</Text>
         {flash && <CorrectPill />}
       </Felt>
       {wrong ? (
@@ -645,7 +640,7 @@ function SequenceDrill({ seed, len = 5, skillOverride, lessonIdFor, exerciseKey 
             </View>
           ))}
         </View>
-        <Text style={[styles.tapHint, hint || !slowHint ? styles.tapHintHidden : undefined]}>Toca una carta para ver su valor</Text>
+        <SlowHintText visible={!hint && slowHint} text="Toca una carta para ver su valor" />
         {flash && <CorrectPill />}
       </Felt>
       {wrong ? (
@@ -765,7 +760,7 @@ function ShoeDrill({ seed, skillOverride, lessonIdFor, exerciseKey }: { seed: nu
             {hint === card && <CardBadge card={card} />}
           </View>
         </View>
-        <Text style={[styles.tapHint, hint || !slowHint ? styles.tapHintHidden : undefined]}>Toca la carta para ver su valor</Text>
+        <SlowHintText visible={!hint && slowHint} text="Toca la carta para ver su valor" />
       </Felt>
       <Button
         label="Siguiente"
@@ -881,7 +876,7 @@ function RoundDrill({ seed, skillOverride, lessonIdFor, exerciseKey }: { seed: n
           onCardPress={phase === 'reveal' ? undefined : (card) => setHint((prev) => (prev === card ? null : card))}
           hintCard={phase === 'reveal' ? null : hint}
         />
-        <Text style={[styles.tapHint, hint || phase === 'reveal' || !slowHint ? styles.tapHintHidden : undefined]}>Toca una carta para ver su valor</Text>
+        <SlowHintText visible={!hint && phase !== 'reveal' && slowHint} text="Toca una carta para ver su valor" />
       </Felt>
       {phase === 'observe' && <Button label="Ya la tengo" onPress={() => setPhase('answer')} />}
       {phase === 'answer' && (
