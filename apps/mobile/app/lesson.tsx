@@ -158,7 +158,7 @@ export default function LessonScreen() {
           <View style={styles.navRow}>
             {step > 0 && (
               <View style={styles.navFlex}>
-                <Button label="Atrás" variant="secondary" onPress={() => setStep(step - 1)} />
+                <Button label="Anterior" variant="secondary" onPress={() => setStep(step - 1)} />
               </View>
             )}
             <View style={styles.navFlex}>
@@ -193,7 +193,7 @@ export default function LessonScreen() {
               </Pressable>
             ))}
           </View>
-          <Button label="Atrás" variant="secondary" onPress={() => setStep(theory.length - 1)} />
+          <Button label="Volver a leer la teoría" variant="secondary" onPress={() => setStep(theory.length - 1)} />
         </>
       )}
     </View>
