@@ -8,8 +8,8 @@ y el repaso es repetición espaciada (FSRS).
 
 Demo web: <https://denyl911.github.io/hi-lo-club> .
 
-APK pre-alfa en [GitHub Releases](https://github.com/Denyl911/hi-lo-club/releases)
-(`v0.1.0-prealpha`). Solo Android (iOS no está probado).
+APK alpha en [GitHub Releases](https://github.com/Denyl911/hi-lo-club/releases)
+(`v0.1.0-alpha`). Solo Android (iOS no está probado).
 
 ## Qué incluye
 
@@ -23,8 +23,6 @@ APK pre-alfa en [GitHub Releases](https://github.com/Denyl911/hi-lo-club/release
   Perfil), onboarding, Camino con drills conectados al motor, repaso SRS de
   tarjetas vencidas, persistencia local, recordatorio diario 20:00 y
   telemetría opt-in.
-
-Todavía no hay: mesa simulada (Fase 2), backend/sync, ligas ni monetización.
 
 ## Estructura
 

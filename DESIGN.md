@@ -1,45 +1,6 @@
-# Design Document v0.2: conteo de cartas gamificado
+# Design Document: conteo de cartas gamificado
 
-Borrador para revisión · 22 de diciembre de 2026 · Sustituye a v0.1 · React Native + Expo + TypeScript
-
-## 0. Revisión de v0.1
-
-Veredicto. La base es buena: motor puro y testeable, contenido como datos, local primero y dominio antes que avance. Hay que corregir tres cosas antes de programar: la diferenciación ya no se sostiene, hay errores que el motor heredaría y el MVP no cabe en el plazo.
-
-### 0.1 Contraste con el mercado
-
-| Producto | Qué ofrece | Implicación |
-|---|---|---|
-| Count Dojo | Ruta estilo Duolingo, 6 unidades, 100+ lecciones, rachas, repaso de puntos débiles, simulador, desviaciones. Solo inglés, corazones, suscripción | Cubre casi todo v0.1, pero con mucho texto y mala interfaz (valoración propia) |
-| Blackjack Apprenticeship | Trainer de una marca de contadores: cuenta, cuenta verdadera y corrección de desviaciones | Marca creíble, con interfaz y experiencia anticuadas (valoración propia) |
-| BlackJack Strategist | Hi-Lo, KO y Omega II, con interfaz en español | El español por sí solo no basta |
-
-Posicionamiento propuesto: competir por experiencia. Una app que se aprende jugando, con poco texto y una interfaz cuidada, en español, sin corazones ni energía y sin cuenta. La ventaja hay que demostrarla: el listón está en la sección 7 y se prueba con usuarios antes de programar.
-
-### 0.2 Errores e inconsistencias corregidos
-
-| Problema en v0.1 | Corrección en v0.2 |
-|---|---|
-| «Cancela el par» solo ofrece +2, 0 y −2, pero un par Hi-Lo también puede sumar +1 o −1 | Cinco respuestas |
-| El tipo Action no incluye seguro, la desviación más conocida | Decisión de seguro separada |
-| `basicStrategy` no sabe si se puede doblar, dividir o rendirse | Recibe las acciones permitidas |
-| `deviation` ignora sistema y reglas | Índices por sistema y reglas |
-| Redondeo de la cuenta verdadera sin definir | Convención única declarada |
-| KO y Omega II no caben en la interfaz (cuenta inicial y conteo aparte de ases) | Contrato ampliado |
-| El loop depende del SRS, pero el MVP no lo incluye | SRS entra al MVP |
-| La mesa del MVP muestra TC, que se enseña hasta la Unidad 3 | La mesa pasa a Fase 2 |
-| Cofre «solo cosmético» que entrega protectores de racha | Se elimina el cofre aleatorio |
-| Corazones frente a «nunca bloquea aprender» | Sin corazones |
-| Racha por meta de XP y también por repaso | Una sola regla |
-| Métricas D1/D7/D30 con analítica solo local | Telemetría mínima opt-in |
-| `srs_cards` sin sistema ni reglas | Clave compuesta |
-
-### 0.3 Restricciones externas que v0.1 no contemplaba
-
-- Clasificación por edad. Asumir app para adultos. En Europa, PEGI aplica 18 a juegos que simulan casino; en Australia el juego simulado exige R18+. En el App Store de EE. UU., Count Dojo aparece como 13+, así que varía por región.
-- Google Play. Una cuenta personal creada después del 13 de noviembre de 2023 necesita 12 testers inscritos 14 días seguidos antes de pedir producción.
-- Dispositivos en casinos. En Nevada es delito usar software que lleve las cartas en un casino (NRS 465.075). La app no debe ofrecer un contador manual utilizable en mesa.
-- Nombre. «Countly» ya es una plataforma de analítica. Descartarlo.
+React Native + Expo + TypeScript
 
 ## 1. Producto
 
@@ -269,7 +230,7 @@ Telemetría anónima, opt-in y mínima desde la prueba cerrada. Las metas son hi
 | Precisión de estrategia tras 2 semanas | ≥ 90% |
 | Sesiones sin fallos de la app | ≥ 99.5% |
 
-Con 12 a 20 testers la retención solo es orientativa; las entrevistas pesan más que los porcentajes.
+Con testers la retención solo es orientativa; las entrevistas pesan más que los porcentajes.
 
 ## 11. Alcance y plan
 
@@ -283,43 +244,8 @@ Estimación para una persona a ritmo parcial. Es un juicio de planificación, a 
 | 2. Aprendizaje completo | 6–8 semanas | Unidades 3 y 4, mesa, desviaciones, KO, estadísticas, iOS |
 | 3. Social y avanzado | Según datos | Cuentas, sincronización, ligas, Omega II, Wong Halves, Pro |
 
-Criterios de salida del MVP:
-- 8 de 12 testers completan la Unidad 1 sin ayuda.
-- Al menos 5 mantienen una racha de 3 días.
-- Los que terminan la Unidad 1 cuentan un mazo exacto en 60 s o menos.
-- Ningún error conocido en conteo o estrategia.
 
-Primeros recortes si el plazo aprieta: logros, prueba de nivel y Cuenta la ronda. Nunca las pruebas del motor.
-
-## 12. Riesgos
-
-| Riesgo | Mitigación |
-|---|---|
-| Competidor establecido | Superarlo en experiencia y comprobarlo con usuarios antes de la Fase 2 |
-| Rechazo o clasificación restrictiva en tiendas | Declarar juego simulado con honestidad, público adulto, sin dinero real |
-| Contenido incorrecto | Fuentes documentadas, tablas como pruebas, botón para reportar errores |
-| Daño por juego | Unidad 0 honesta, sin promesas, enlace de ayuda para juego problemático |
-| Marketing restringido | Revisar políticas de anuncios antes de presupuestar adquisición |
-| Rendimiento | Medir en el Redmi Note 13 desde la Fase 0 |
-| Alcance | Cada función nueva requiere un dato de testers que la justifique |
-
-Fuera de alcance: dinero real, enlaces a casinos, asesoría de apuestas, contador para usar en mesa, multijugador, otros juegos y reconocimiento por cámara.
-
-## 13. Decisiones
-
-Propuestas en v0.2 (confirmar):
-- Español primero, con textos preparados para i18n.
-- Sin corazones ni energía.
-- Sin cuenta obligatoria.
-- Plan de estudios gratuito completo; Pro posterior para sistemas avanzados y estadísticas. Como referencia, Count Dojo cobra 9.99 USD al mes o 59.99 al año.
-- Sin anuncios.
-
-Abiertas:
-- Nombre y mascota, tras revisar marcas y tiendas.
-- Países de lanzamiento, según clasificación por edad.
-- Reglas por defecto según las mesas del mercado objetivo (S17 o H17).
-
-## 14. Siguiente paso
+## 12. Siguiente paso
 
 1. Diseñar y probar las pantallas Hoy, drill y resultado antes de programarlas.
 2. Crear el repo y el development build.
