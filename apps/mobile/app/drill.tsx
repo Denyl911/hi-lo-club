@@ -23,7 +23,7 @@ import {
   type ValueRapidExercise,
 } from '@bcg/engine';
 import { useProgress } from '../src/store';
-import { dueSrsKeys, type Skill } from '../src/progress';
+import { CONTENT_SKILLS, dueSrsKeys, type Skill } from '../src/progress';
 import { CardBack, CardView } from '../src/components/Card';
 import { Button } from '../src/components/ui/Button';
 import { ChoiceButton, DrillHeader, Felt } from '../src/components/ui';
@@ -97,6 +97,17 @@ function CardBadge({ card }: { card: Card }) {
           {fmtSigned(value)}
         </Text>
       </View>
+    </View>
+  );
+}
+
+function CorrectFlash() {
+  return (
+    <View style={styles.correctFlash} pointerEvents="none" accessibilityLiveRegion="polite">
+      <View style={styles.correctCircle}>
+        <Feather name="check" size={44} color={colors.accentInk} />
+      </View>
+      <Text style={styles.correctText}>Correcto</Text>
     </View>
   );
 }
@@ -217,9 +228,10 @@ function useTimer(startedAt: React.RefObject<number>) {
 type LessonProps = {
   skillOverride?: Skill;
   lessonIdFor?: (correct: number, total: number, avgMs: number) => string | undefined;
+  exerciseKey?: string;
 };
 
-function PairDrill({ seed, pair, skillOverride, lessonIdFor }: { seed: number; pair: boolean } & LessonProps) {
+function PairDrill({ seed, pair, skillOverride, lessonIdFor, exerciseKey }: { seed: number; pair: boolean } & LessonProps) {
   const router = useRouter();
   const recordItem = useProgress((s) => s.recordItem);
   const finishDrill = useProgress((s) => s.finishDrill);
@@ -236,13 +248,14 @@ function PairDrill({ seed, pair, skillOverride, lessonIdFor }: { seed: number; p
   const [wrong, setWrong] = useState(false);
   const [done, setDone] = useState(false);
   const [hint, setHint] = useState<Card | null>(null);
+  const [flash, setFlash] = useState(false);
 
   useEffect(() => {
     if (!done || finishedRef.current) return;
     finishedRef.current = true;
     const avgMs = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
-    finishDrill(pair ? 'cancel-pair' : 'value-rapid', { correct, total: exercises.length, avgMs }, correct === exercises.length, lessonIdFor?.(correct, exercises.length, avgMs));
-  }, [done, correct, exercises.length, finishDrill, lessonIdFor, pair, times]);
+    finishDrill(pair ? 'cancel-pair' : 'value-rapid', { correct, total: exercises.length, avgMs }, correct === exercises.length, lessonIdFor?.(correct, exercises.length, avgMs), exerciseKey);
+  }, [done, correct, exercises.length, exerciseKey, finishDrill, lessonIdFor, pair, times]);
 
   const ex = exercises[index] as CancelPairExercise | ValueRapidExercise;
   const cards: Card[] = pair ? (ex as CancelPairExercise).cards : [(ex as ValueRapidExercise).card];
@@ -256,12 +269,17 @@ function PairDrill({ seed, pair, skillOverride, lessonIdFor }: { seed: number; p
   };
 
   const answer = (value: number) => {
+    if (flash) return;
     const ms = elapsed();
     setTimes((t) => [...t, ms]);
     recordItem(skill, value === ex.answer, ms);
     if (value === ex.answer) {
       setCorrect((c) => c + 1);
-      advance();
+      setFlash(true);
+      setTimeout(() => {
+        setFlash(false);
+        advance();
+      }, 650);
     } else {
       setWrong(true);
     }
@@ -311,6 +329,7 @@ function PairDrill({ seed, pair, skillOverride, lessonIdFor }: { seed: number; p
             <Text style={styles.question}>{pair ? '¿Cuánto suman?' : '¿Cuánto vale?'}</Text>
             <CardsRow cards={cards} size={160} onCardPress={(card) => setHint((prev) => (prev === card ? null : card))} hintCard={hint} />
             {!hint && <Text style={styles.tapHint}>Toca una carta para ver su valor</Text>}
+        {flash && <CorrectFlash />}
           </>
         )}
       </Felt>
@@ -352,7 +371,7 @@ function GuideSheet({ ex, visible, onClose }: { ex: StrategyExercise; visible: b
   );
 }
 
-function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFor }: { seed: number; srsMode?: boolean; block?: StrategyBlock } & LessonProps) {
+function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFor, exerciseKey }: { seed: number; srsMode?: boolean; block?: StrategyBlock } & LessonProps) {
   const router = useRouter();
   const recordItem = useProgress((s) => s.recordItem);
   const recordSrsReview = useProgress((s) => s.recordSrsReview);
@@ -372,13 +391,14 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
   const [done, setDone] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
   const [assisted, setAssisted] = useState(false);
+  const [flash, setFlash] = useState(false);
 
   useEffect(() => {
     if (!done || finishedRef.current) return;
     finishedRef.current = true;
     const avgMs = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
-    finishDrill('strategy', { correct, total: exercises.length, avgMs }, correct === exercises.length, lessonIdFor?.(correct, exercises.length, avgMs));
-  }, [done, correct, exercises.length, finishDrill, lessonIdFor, times]);
+    finishDrill('strategy', { correct, total: exercises.length, avgMs }, correct === exercises.length, lessonIdFor?.(correct, exercises.length, avgMs), exerciseKey);
+  }, [done, correct, exercises.length, exerciseKey, finishDrill, lessonIdFor, times]);
 
   if (exercises.length === 0) {
     return (
@@ -409,6 +429,7 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
   };
 
   const answer = (action: Action) => {
+    if (flash) return;
     const ms = elapsed();
     setTimes((t) => [...t, ms]);
     recordItem(skillOverride ?? 'estrategia', action === ex.answer, ms);
@@ -417,7 +438,13 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
     if (action === ex.answer) {
       setCorrect((c) => c + 1);
       if (assisted) setWrong(true);
-      else advance();
+      else {
+        setFlash(true);
+        setTimeout(() => {
+          setFlash(false);
+          advance();
+        }, 650);
+      }
     } else {
       setWrong(true);
     }
@@ -453,6 +480,7 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
         </View>
         <CardsRow cards={ex.hand} size={124} />
         <Text style={styles.handCaption}>{label}</Text>
+        {flash && <CorrectFlash />}
       </Felt>
       {wrong ? (
         <>
@@ -499,7 +527,7 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
 }
 
 /** Cuenta corrida: una secuencia visible y la cuenta final con el selector. */
-function SequenceDrill({ seed, len = 5, skillOverride, lessonIdFor }: { seed: number; len?: number } & LessonProps) {
+function SequenceDrill({ seed, len = 5, skillOverride, lessonIdFor, exerciseKey }: { seed: number; len?: number } & LessonProps) {
   const router = useRouter();
   const recordItem = useProgress((s) => s.recordItem);
   const finishDrill = useProgress((s) => s.finishDrill);
@@ -516,13 +544,14 @@ function SequenceDrill({ seed, len = 5, skillOverride, lessonIdFor }: { seed: nu
   const [wrong, setWrong] = useState(false);
   const [done, setDone] = useState(false);
   const [hint, setHint] = useState<Card | null>(null);
+  const [flash, setFlash] = useState(false);
 
   useEffect(() => {
     if (!done || finishedRef.current) return;
     finishedRef.current = true;
     const avgMs = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
-    finishDrill('count-sequence', { correct, total: exercises.length, avgMs }, correct === exercises.length, lessonIdFor?.(correct, exercises.length, avgMs));
-  }, [done, correct, exercises.length, finishDrill, lessonIdFor, times]);
+    finishDrill('count-sequence', { correct, total: exercises.length, avgMs }, correct === exercises.length, lessonIdFor?.(correct, exercises.length, avgMs), exerciseKey);
+  }, [done, correct, exercises.length, exerciseKey, finishDrill, lessonIdFor, times]);
 
   const ex = exercises[index] as CountSequenceExercise;
 
@@ -568,6 +597,7 @@ function SequenceDrill({ seed, len = 5, skillOverride, lessonIdFor }: { seed: nu
           ))}
         </View>
         {!hint && <Text style={styles.tapHint}>Toca una carta para ver su valor</Text>}
+        {flash && <CorrectFlash />}
       </Felt>
       {wrong ? (
         <>
@@ -583,13 +613,18 @@ function SequenceDrill({ seed, len = 5, skillOverride, lessonIdFor }: { seed: nu
           <Button
             label="Comprobar"
             onPress={() => {
+              if (flash) return;
               const ms = elapsed();
               setTimes((t) => [...t, ms]);
               const ok = guess === ex.answer;
               recordItem(skillOverride ?? 'corrida', ok, ms);
               if (ok) {
                 setCorrect((c) => c + 1);
-                advance();
+                setFlash(true);
+                setTimeout(() => {
+                  setFlash(false);
+                  advance();
+                }, 650);
               } else {
                 setWrong(true);
               }
@@ -601,7 +636,7 @@ function SequenceDrill({ seed, len = 5, skillOverride, lessonIdFor }: { seed: nu
   );
 }
 
-function ShoeDrill({ seed, skillOverride, lessonIdFor }: { seed: number } & LessonProps) {
+function ShoeDrill({ seed, skillOverride, lessonIdFor, exerciseKey }: { seed: number } & LessonProps) {
   const router = useRouter();
   const recordItem = useProgress((s) => s.recordItem);
   const finishDrill = useProgress((s) => s.finishDrill);
@@ -652,7 +687,7 @@ function ShoeDrill({ seed, skillOverride, lessonIdFor }: { seed: number } & Less
           onPress={() => {
             const ok = guess === ex.answer;
             recordItem(skillOverride ?? 'mazo', ok, seconds * 1000);
-            finishDrill('count-shoe', { correct: ok ? 1 : 0, total: 1, avgMs: seconds * 1000, seconds }, ok, lessonIdFor?.(ok ? 1 : 0, 1, seconds * 1000));
+            finishDrill('count-shoe', { correct: ok ? 1 : 0, total: 1, avgMs: seconds * 1000, seconds }, ok, lessonIdFor?.(ok ? 1 : 0, 1, seconds * 1000), exerciseKey);
             setPhase('done');
           }}
         />
@@ -679,7 +714,7 @@ function ShoeDrill({ seed, skillOverride, lessonIdFor }: { seed: number } & Less
   );
 }
 
-function RoundDrill({ seed, skillOverride, lessonIdFor }: { seed: number } & LessonProps) {
+function RoundDrill({ seed, skillOverride, lessonIdFor, exerciseKey }: { seed: number } & LessonProps) {
   const router = useRouter();
   const recordItem = useProgress((s) => s.recordItem);
   const finishDrill = useProgress((s) => s.finishDrill);
@@ -697,8 +732,8 @@ function RoundDrill({ seed, skillOverride, lessonIdFor }: { seed: number } & Les
     if (phase !== 'done' || finishedRef.current) return;
     finishedRef.current = true;
     const avgMs = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
-    finishDrill('count-round', { correct, total: exercises.length, avgMs }, correct === exercises.length, lessonIdFor?.(correct, exercises.length, avgMs));
-  }, [phase, correct, exercises.length, finishDrill, lessonIdFor, times]);
+    finishDrill('count-round', { correct, total: exercises.length, avgMs }, correct === exercises.length, lessonIdFor?.(correct, exercises.length, avgMs), exerciseKey);
+  }, [phase, correct, exercises.length, exerciseKey, finishDrill, lessonIdFor, times]);
 
   const ex = exercises[index] as CountRoundExercise;
   const wasRight = guess === ex.answerAfterUp;
@@ -794,21 +829,10 @@ function RoundDrill({ seed, skillOverride, lessonIdFor }: { seed: number } & Les
   );
 }
 
-const CONTENT_SKILLS: Record<string, Skill> = {
-  'hilo.valores': 'valores',
-  'hilo.cancelacion': 'pares',
-  'hilo.corrida': 'corrida',
-  'hilo.mazo': 'mazo',
-  'estrategia.duros': 'est-duros',
-  'estrategia.suaves': 'est-suaves',
-  'estrategia.pares': 'est-pares',
-  'estrategia.rendirse': 'est-rendirse',
-};
-
 const STRATEGY_BLOCKS: StrategyBlock[] = ['hard', 'soft', 'pair', 'surrender'];
 
 export default function DrillScreen() {
-  const { type, lesson, len, skill: skillParam, acc, med, srs, block } = useLocalSearchParams<{
+  const { type, lesson, len, skill: skillParam, acc, med, srs, block, ex: exParam } = useLocalSearchParams<{
     type?: string;
     lesson?: string;
     len?: string;
@@ -817,6 +841,7 @@ export default function DrillScreen() {
     med?: string;
     srs?: string;
     block?: string;
+    ex?: string;
   }>();
   const [seed] = useState(() => Math.floor(Math.random() * 1_000_000_000));
   const resolved: ExerciseType = TYPES.includes(type as ExerciseType) ? (type as ExerciseType) : 'cancel-pair';
@@ -832,7 +857,7 @@ export default function DrillScreen() {
         return accOk && medOk ? lesson : undefined;
       }
     : undefined;
-  const lessonProps = { skillOverride, lessonIdFor };
+  const lessonProps = { skillOverride, lessonIdFor, exerciseKey: lesson && exParam !== undefined ? `${lesson}:${exParam}` : undefined };
 
   let content: ReactNode;
   switch (resolved) {
@@ -974,6 +999,23 @@ const styles = StyleSheet.create({
   },
   cardBadgeText: { color: colors.text, fontFamily: fonts.semibold, fontSize: 15, fontVariant: ['tabular-nums'] },
   tapHint: { color: colors.cardFace, fontFamily: fonts.body, fontSize: 14, textAlign: 'center', marginTop: 16, opacity: 0.8 },
+  correctFlash: {
+    position: 'absolute',
+    top: 0, left: 0, right: 0, bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+    backgroundColor: 'rgba(3, 6, 20, 0.5)',
+  },
+  correctCircle: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  correctText: { color: colors.cardFace, fontFamily: fonts.semibold, fontSize: 22, marginTop: 12 },
   sheetBackdrop: { flex: 1, backgroundColor: 'rgba(3, 6, 20, 0.72)', justifyContent: 'flex-end' },
   sheetPanel: {
     backgroundColor: colors.surface,

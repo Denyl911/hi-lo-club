@@ -8,6 +8,7 @@ import { Button } from '../src/components/ui/Button';
 import { Felt } from '../src/components/ui';
 import { TheoryText } from '../src/components/TheoryText';
 import { useProgress } from '../src/store';
+import { CONTENT_SKILLS, isSkillDone } from '../src/progress';
 import { colors, fonts } from '../src/theme';
 
 const EXERCISE_LABELS: Record<Exercise['type'], string> = {
@@ -37,15 +38,37 @@ export default function LessonScreen() {
   const lesson = id ? lessonsById.get(id) : undefined;
   const completeLesson = useProgress((s) => s.completeLesson);
   const completed = useProgress((s) => s.completedLessons);
+  const completedExercises = useProgress((s) => s.completedExercises);
+  const stars = useProgress((s) => s.stars);
+  const mastery = useProgress((s) => s.mastery);
+
+  const exerciseDone = (exercise: Exercise, index: number) => {
+    if (!lesson) return false;
+    if (completedExercises[`${lesson.id}:${index}`]) return true;
+    const skill = CONTENT_SKILLS[exercise.skillId];
+    return skill ? isSkillDone(mastery[skill]) : false;
+  };
   const [step, setStep] = useState(0);
   const loaded = useProgress((s) => s.loaded);
   const skippedRef = useRef(false);
 
   const theory = lesson?.theory ?? [];
   const isDone = lesson ? completed.includes(lesson.id) : false;
+  const allExercisesDone =
+    !!lesson &&
+    lesson.exercises.length > 0 &&
+    lesson.exercises.every((_, i) => completedExercises[`${lesson.id}:${i}`]);
+  const skillsDone =
+    !!lesson &&
+    lesson.exercises.length > 0 &&
+    lesson.exercises.every((exercise) => {
+      const skill = CONTENT_SKILLS[exercise.skillId];
+      return !!skill && isSkillDone(mastery[skill]);
+    });
+  const effectivelyDone = isDone || allExercisesDone || skillsDone;
 
   const playExercise = useCallback(
-    (exercise: Exercise) => {
+    (exercise: Exercise, index?: number) => {
       if (!lesson) return;
       const block = BLOCK_BY_SKILL[exercise.skillId];
       router.push({
@@ -58,6 +81,7 @@ export default function LessonScreen() {
           ...(exercise.mastery.medianMs ? { med: String(exercise.mastery.medianMs) } : {}),
           ...(exercise.type === 'count-sequence' ? { len: String(exercise.cards) } : {}),
           ...(exercise.type === 'strategy' && block ? { block } : {}),
+        ...(index !== undefined ? { ex: String(index) } : {}),
         },
       });
     },
@@ -68,15 +92,15 @@ export default function LessonScreen() {
   // Con varias prácticas se ajusta el paso durante el render; con una, se navega
   // una sola vez (skippedRef evita re-saltar al volver del drill, donde sí se puede releer).
   const [skipApplied, setSkipApplied] = useState(false);
-  if (loaded && isDone && lesson && lesson.exercises.length > 1 && !skipApplied && step === 0) {
+  if (loaded && effectivelyDone && lesson && lesson.exercises.length > 1 && !skipApplied && step === 0) {
     setSkipApplied(true);
     setStep(theory.length);
   }
   useEffect(() => {
-    if (!loaded || !isDone || !lesson || lesson.exercises.length !== 1 || skippedRef.current) return;
+    if (!loaded || !effectivelyDone || !lesson || lesson.exercises.length !== 1 || skippedRef.current) return;
     skippedRef.current = true;
-    playExercise(lesson.exercises[0]!);
-  }, [loaded, isDone, lesson, playExercise]);
+    playExercise(lesson.exercises[0]!, 0);
+  }, [loaded, effectivelyDone, lesson, playExercise]);
 
   if (!lesson) {
     return (
@@ -101,7 +125,7 @@ export default function LessonScreen() {
       return;
     }
     const first = lesson.exercises[0];
-    if (first) playExercise(first);
+    if (first) playExercise(first, 0);
     else router.back();
   };
 
@@ -116,7 +140,7 @@ export default function LessonScreen() {
             : 'El conteo'}
       </Text>
       <Text style={styles.title}>{lesson.title}</Text>
-      {isDone && (
+      {effectivelyDone && (
         <View style={styles.doneRow}>
           <Feather name="check" size={16} color={colors.positive} />
           <Text style={styles.done}>Completada</Text>
@@ -152,11 +176,20 @@ export default function LessonScreen() {
               <Pressable
                 key={`${exercise.type}-${i}`}
                 accessibilityRole="button"
-                onPress={() => playExercise(exercise)}
+                onPress={() => playExercise(exercise, i)}
                 style={styles.exerciseRow}
               >
                 <Text style={styles.exerciseTitle}>{EXERCISE_LABELS[exercise.type]}</Text>
-                <Feather name="chevron-right" size={20} color={colors.textMuted} />
+                {exerciseDone(exercise, i) ? (
+                  <View style={styles.exerciseDone}>
+                    {(stars[`${lesson.id}:${i}`] ?? 0) > 0 && (
+                      <Text style={styles.exerciseStars}>{'★'.repeat(stars[`${lesson.id}:${i}`]!)}</Text>
+                    )}
+                    <Feather name="check" size={18} color={colors.positive} />
+                  </View>
+                ) : (
+                  <Feather name="chevron-right" size={20} color={colors.textMuted} />
+                )}
               </Pressable>
             ))}
           </View>
@@ -200,4 +233,6 @@ const styles = StyleSheet.create({
     minHeight: 56,
   },
   exerciseTitle: { color: colors.text, fontFamily: fonts.body, fontSize: 17 },
+  exerciseDone: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  exerciseStars: { color: colors.accent, fontSize: 14, letterSpacing: 1 },
 });

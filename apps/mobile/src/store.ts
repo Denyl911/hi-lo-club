@@ -65,6 +65,7 @@ interface ProgressState {
   shoeExact: boolean;
   stars: Record<string, number>;
   completedLessons: string[];
+  completedExercises: Record<string, boolean>;
   srsCards: Record<string, StoredSrsCard>;
   telemetryOptIn: boolean;
   telemetry: TelemetryCounters;
@@ -74,7 +75,7 @@ interface ProgressState {
   recordItem: (skill: Skill, correct: boolean, responseMs: number) => void;
   recordSrsReview: (key: string, correct: boolean, responseMs: number) => void;
   setTelemetryOptIn: (value: boolean) => void;
-  finishDrill: (key: string, best: Best, perfect: boolean, lessonId?: string) => void;
+  finishDrill: (key: string, best: Best, perfect: boolean, lessonId?: string, exerciseKey?: string) => void;
 }
 
 type Persisted = Pick<
@@ -88,6 +89,7 @@ type Persisted = Pick<
   | 'shoeExact'
   | 'stars'
   | 'completedLessons'
+  | 'completedExercises'
   | 'srsCards'
   | 'telemetryOptIn'
   | 'telemetry'
@@ -123,6 +125,7 @@ function persist(state: ProgressState) {
     shoeExact: state.shoeExact,
     stars: state.stars,
     completedLessons: state.completedLessons,
+    completedExercises: state.completedExercises,
     srsCards: state.srsCards,
     telemetryOptIn: state.telemetryOptIn,
     telemetry: state.telemetry,
@@ -149,6 +152,7 @@ export const useProgress = create<ProgressState>((set, get) => ({
   shoeExact: false,
   stars: {},
   completedLessons: [],
+  completedExercises: {},
   srsCards: {},
   telemetryOptIn: false,
   telemetry: { sessions: 0, drillsFinished: 0, lessonsCompleted: 0 },
@@ -162,6 +166,7 @@ export const useProgress = create<ProgressState>((set, get) => ({
           ...parsed,
           completedLessons: parsed.completedLessons ?? [],
           stars: parsed.stars ?? {},
+          completedExercises: parsed.completedExercises ?? {},
           srsCards: parsed.srsCards ?? {},
           telemetryOptIn: parsed.telemetryOptIn ?? false,
           telemetry: {
@@ -247,7 +252,7 @@ export const useProgress = create<ProgressState>((set, get) => ({
     })();
   },
 
-  finishDrill: (key, best, perfect, lessonId) => {
+  finishDrill: (key, best, perfect, lessonId, exerciseKey) => {
     const state = get();
     const gained = perfect ? 5 : 0;
     const day = todayKey();
@@ -263,9 +268,15 @@ export const useProgress = create<ProgressState>((set, get) => ({
     if (earned > 0) {
       stars = { ...state.stars, [key]: Math.max(state.stars[key] ?? 0, earned) };
       if (lessonCompletedNow) stars[lessonId!] = Math.max(stars[lessonId!] ?? 0, earned);
+      if (exerciseKey) stars[exerciseKey] = Math.max(stars[exerciseKey] ?? 0, earned);
     }
+    const completedExercises =
+      lessonId && exerciseKey
+        ? { ...state.completedExercises, [exerciseKey]: true }
+        : state.completedExercises;
     set({
       stars,
+      completedExercises,
       bests: newBest ? { ...state.bests, [key]: best } : state.bests,
       telemetry: state.telemetryOptIn
         ? {

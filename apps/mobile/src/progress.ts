@@ -1,5 +1,17 @@
 import type { ExerciseType, MasteryState } from '@bcg/engine';
 
+/** skillId de contenido (JSON) → skill de dominio de la app. */
+export const CONTENT_SKILLS: Record<string, Skill> = {
+  'hilo.valores': 'valores',
+  'hilo.cancelacion': 'pares',
+  'hilo.corrida': 'corrida',
+  'hilo.mazo': 'mazo',
+  'estrategia.duros': 'est-duros',
+  'estrategia.suaves': 'est-suaves',
+  'estrategia.pares': 'est-pares',
+  'estrategia.rendirse': 'est-rendirse',
+};
+
 export type Skill =
   | 'valores'
   | 'pares'
@@ -107,7 +119,11 @@ export function recommendToday(input: {
   for (const section of LESSON_PATH) {
     let prevSkill: Skill | null = null;
     for (const entry of section) {
-      if (completedLessons.includes(entry.lessonId)) {
+      // Dominar la skill cuenta la lección como hecha (el Camino desbloquea así).
+      if (
+        completedLessons.includes(entry.lessonId) ||
+        (entry.skill !== null && isSkillDone(mastery[entry.skill]))
+      ) {
         prevSkill = entry.skill;
         continue;
       }

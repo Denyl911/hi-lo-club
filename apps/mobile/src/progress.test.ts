@@ -82,6 +82,15 @@ describe('progress helpers', () => {
     expect(rec).toEqual({ kind: 'lesson', lessonId: 'u1-l2-pares-que-se-cancelan' });
   });
 
+  test('recommendToday skips lessons whose skill is already mastered', () => {
+    const rec = recommendToday({
+      completedLessons: ['u0-l1-que-es-contar', 'u0-l2-cuando-funciona'],
+      mastery: { valores: skillState('valores', 0.9), pares: skillState('pares', 0.9) },
+      dueSrsCount: 0,
+    });
+    expect(rec).toEqual({ kind: 'lesson', lessonId: 'u1-l3-cuenta-corrida' });
+  });
+
   test('recommendToday prefers due SRS review after the path, otherwise the weakest skill', () => {
     expect(recommendToday({ completedLessons: ALL_LESSONS, mastery: {}, dueSrsCount: 3 })).toEqual({
       kind: 'drill', type: 'strategy', skill: 'estrategia', srs: true, reason: 'due',
