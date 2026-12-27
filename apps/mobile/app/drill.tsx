@@ -222,6 +222,31 @@ function useTimer(startedAt: React.RefObject<number>) {
   return { elapsed, reset };
 }
 
+/**
+ * Recordatorio de la ayuda de valor: parpadea lento cuando el usuario
+ * tarda demasiado en la pregunta actual (`resetKey` cambia por pregunta).
+ * shortcut: umbral único de 8 s; calibrar por drill con datos reales.
+ */
+function useStuckHint(active: boolean, resetKey: string, thresholdMs = 8000): boolean {
+  const [stuckKey, setStuckKey] = useState<string | null>(null);
+  const [blinkOn, setBlinkOn] = useState(true);
+  useEffect(() => {
+    if (!active) return;
+    const timer = setTimeout(() => {
+      setBlinkOn(true);
+      setStuckKey(resetKey);
+    }, thresholdMs);
+    return () => clearTimeout(timer);
+  }, [active, resetKey, thresholdMs]);
+  const stuck = stuckKey === resetKey;
+  useEffect(() => {
+    if (!stuck) return;
+    const id = setInterval(() => setBlinkOn((v) => !v), 900);
+    return () => clearInterval(id);
+  }, [stuck]);
+  return stuck && blinkOn;
+}
+
 /** Valor relámpago y cancela el par: misma pantalla, 1 o 2 cartas. */
 type LessonProps = {
   skillOverride?: Skill;
@@ -247,6 +272,7 @@ function PairDrill({ seed, pair, skillOverride, lessonIdFor, exerciseKey }: { se
   const [done, setDone] = useState(false);
   const [hint, setHint] = useState<Card | null>(null);
   const [flash, setFlash] = useState(false);
+  const slowHint = useStuckHint(!wrong && !flash, `pair-${index}`);
 
   useEffect(() => {
     if (!done || finishedRef.current) return;
@@ -326,7 +352,7 @@ function PairDrill({ seed, pair, skillOverride, lessonIdFor, exerciseKey }: { se
           <>
             <Text style={styles.question}>{pair ? '¿Cuánto suman?' : '¿Cuánto vale?'}</Text>
             <CardsRow cards={cards} size={160} onCardPress={(card) => setHint((prev) => (prev === card ? null : card))} hintCard={hint} />
-            <Text style={[styles.tapHint, hint ? styles.tapHintHidden : undefined]}>Toca una carta para ver su valor</Text>
+            <Text style={[styles.tapHint, hint || (!exerciseKey && !slowHint) ? styles.tapHintHidden : undefined]}>Toca una carta para ver su valor</Text>
         {flash && <CorrectPill />}
           </>
         )}
@@ -391,6 +417,7 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
   const [assisted, setAssisted] = useState(false);
   const [flash, setFlash] = useState(false);
   const [hint, setHint] = useState<Card | null>(null);
+  const slowHint = useStuckHint(!wrong && !flash && !showGuide, `strat-${index}`);
 
   useEffect(() => {
     if (!done || finishedRef.current) return;
@@ -494,6 +521,7 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
           hintCard={hint}
         />
         <Text style={styles.handCaption}>{label}</Text>
+        <Text style={[styles.tapHint, hint || wrong || !slowHint ? styles.tapHintHidden : undefined]}>Toca una carta para ver su valor</Text>
         {flash && <CorrectPill />}
       </Felt>
       {wrong ? (
@@ -565,6 +593,7 @@ function SequenceDrill({ seed, len = 5, skillOverride, lessonIdFor, exerciseKey 
   const [done, setDone] = useState(false);
   const [hint, setHint] = useState<Card | null>(null);
   const [flash, setFlash] = useState(false);
+  const slowHint = useStuckHint(!wrong && !flash, `seq-${index}`);
 
   useEffect(() => {
     if (!done || finishedRef.current) return;
@@ -616,7 +645,7 @@ function SequenceDrill({ seed, len = 5, skillOverride, lessonIdFor, exerciseKey 
             </View>
           ))}
         </View>
-        <Text style={[styles.tapHint, hint ? styles.tapHintHidden : undefined]}>Toca una carta para ver su valor</Text>
+        <Text style={[styles.tapHint, hint || !slowHint ? styles.tapHintHidden : undefined]}>Toca una carta para ver su valor</Text>
         {flash && <CorrectPill />}
       </Felt>
       {wrong ? (
@@ -666,6 +695,7 @@ function ShoeDrill({ seed, skillOverride, lessonIdFor, exerciseKey }: { seed: nu
   const [guess, setGuess] = useState(0);
   const [phase, setPhase] = useState<'play' | 'answer' | 'done'>('play');
   const [hint, setHint] = useState<Card | null>(null);
+  const slowHint = useStuckHint(phase === 'play', `shoe-${index}`);
 
   useEffect(() => {
     if (phase !== 'play') return;
@@ -735,7 +765,7 @@ function ShoeDrill({ seed, skillOverride, lessonIdFor, exerciseKey }: { seed: nu
             {hint === card && <CardBadge card={card} />}
           </View>
         </View>
-        <Text style={[styles.tapHint, hint ? styles.tapHintHidden : undefined]}>Toca la carta para ver su valor</Text>
+        <Text style={[styles.tapHint, hint || !slowHint ? styles.tapHintHidden : undefined]}>Toca la carta para ver su valor</Text>
       </Felt>
       <Button
         label="Siguiente"
@@ -763,6 +793,7 @@ function RoundDrill({ seed, skillOverride, lessonIdFor, exerciseKey }: { seed: n
   const [guess, setGuess] = useState(0);
   const [phase, setPhase] = useState<'observe' | 'answer' | 'reveal' | 'done'>('observe');
   const [hint, setHint] = useState<Card | null>(null);
+  const slowHint = useStuckHint(phase === 'observe' || phase === 'answer', `round-${index}-${phase}`);
 
   useEffect(() => {
     if (phase !== 'done' || finishedRef.current) return;
@@ -850,6 +881,7 @@ function RoundDrill({ seed, skillOverride, lessonIdFor, exerciseKey }: { seed: n
           onCardPress={phase === 'reveal' ? undefined : (card) => setHint((prev) => (prev === card ? null : card))}
           hintCard={phase === 'reveal' ? null : hint}
         />
+        <Text style={[styles.tapHint, hint || phase === 'reveal' || !slowHint ? styles.tapHintHidden : undefined]}>Toca una carta para ver su valor</Text>
       </Felt>
       {phase === 'observe' && <Button label="Ya la tengo" onPress={() => setPhase('answer')} />}
       {phase === 'answer' && (
