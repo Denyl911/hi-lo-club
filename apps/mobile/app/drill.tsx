@@ -209,7 +209,10 @@ function ResultView({ correct, total, timesMs, subtitle, panelTitle, panelBody }
         <Text style={styles.resultPanelTitle}>{panelTitle}</Text>
         {panelBody}
       </Felt>
-      <Button label="Continuar" onPress={() => router.replace('/(tabs)/practice')} />
+      <Button
+        label="Continuar"
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)/practice'))}
+      />
     </View>
   );
 }
