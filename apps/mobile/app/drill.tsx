@@ -101,13 +101,11 @@ function CardBadge({ card }: { card: Card }) {
   );
 }
 
-function CorrectFlash() {
+function CorrectPill() {
   return (
-    <View style={styles.correctFlash} pointerEvents="none" accessibilityLiveRegion="polite">
-      <View style={styles.correctCircle}>
-        <Feather name="check" size={44} color={colors.accentInk} />
-      </View>
-      <Text style={styles.correctText}>Correcto</Text>
+    <View style={styles.correctPill} pointerEvents="none" accessibilityLiveRegion="polite">
+      <Feather name="check" size={14} color={colors.accentInk} />
+      <Text style={styles.correctPillText}>Correcto</Text>
     </View>
   );
 }
@@ -329,7 +327,7 @@ function PairDrill({ seed, pair, skillOverride, lessonIdFor, exerciseKey }: { se
             <Text style={styles.question}>{pair ? '¿Cuánto suman?' : '¿Cuánto vale?'}</Text>
             <CardsRow cards={cards} size={160} onCardPress={(card) => setHint((prev) => (prev === card ? null : card))} hintCard={hint} />
             {!hint && <Text style={styles.tapHint}>Toca una carta para ver su valor</Text>}
-        {flash && <CorrectFlash />}
+        {flash && <CorrectPill />}
           </>
         )}
       </Felt>
@@ -341,7 +339,7 @@ function PairDrill({ seed, pair, skillOverride, lessonIdFor, exerciseKey }: { se
       ) : (
         <View style={styles.optionsRow}>
           {ex.options.map((option) => (
-            <ChoiceButton key={option} label={fmtSigned(option)} onPress={() => answer(option)} />
+            <ChoiceButton key={option} label={fmtSigned(option)} correct={flash && option === ex.answer} onPress={() => answer(option)} />
           ))}
         </View>
       )}
@@ -480,7 +478,7 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
         </View>
         <CardsRow cards={ex.hand} size={124} />
         <Text style={styles.handCaption}>{label}</Text>
-        {flash && <CorrectFlash />}
+        {flash && <CorrectPill />}
       </Felt>
       {wrong ? (
         <>
@@ -493,20 +491,25 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
         </>
       ) : (
         <View style={styles.actionButtons}>
-          <ChoiceButton
-            label="Ver guía"
-            flex={0}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Ver guía de estrategia"
             onPress={() => {
               setAssisted(true);
               setShowGuide(true);
             }}
-          />
+            style={styles.guideLink}
+          >
+            <Feather name="book-open" size={15} color={colors.textSecondary} />
+            <Text style={styles.guideLinkText}>Ver guía</Text>
+          </Pressable>
           {rows.map((row) => (
             <View key={row.join()} style={styles.optionsRow}>
               {row.map((action) => (
                 <ChoiceButton
                   key={action}
                   label={ACTION_LABELS[action]}
+                  correct={flash && action === ex.answer}
                   disabled={!ex.allowed.includes(action)}
                   onPress={() => answer(action)}
                 />
@@ -515,6 +518,7 @@ function StrategyDrill({ seed, srsMode = false, block, skillOverride, lessonIdFo
           ))}
           <ChoiceButton
             label="Rendirse"
+            correct={flash && ex.answer === 'surrender'}
             disabled={!ex.allowed.includes('surrender')}
             onPress={() => answer('surrender')}
             flex={0}
@@ -597,7 +601,7 @@ function SequenceDrill({ seed, len = 5, skillOverride, lessonIdFor, exerciseKey 
           ))}
         </View>
         {!hint && <Text style={styles.tapHint}>Toca una carta para ver su valor</Text>}
-        {flash && <CorrectFlash />}
+        {flash && <CorrectPill />}
       </Felt>
       {wrong ? (
         <>
@@ -999,23 +1003,30 @@ const styles = StyleSheet.create({
   },
   cardBadgeText: { color: colors.text, fontFamily: fonts.semibold, fontSize: 15, fontVariant: ['tabular-nums'] },
   tapHint: { color: colors.cardFace, fontFamily: fonts.body, fontSize: 14, textAlign: 'center', marginTop: 16, opacity: 0.8 },
-  correctFlash: {
+  correctPill: {
     position: 'absolute',
-    top: 0, left: 0, right: 0, bottom: 0,
+    bottom: 12,
+    alignSelf: 'center',
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 10,
-    backgroundColor: 'rgba(3, 6, 20, 0.5)',
-  },
-  correctCircle: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
+    gap: 6,
     backgroundColor: colors.accent,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    zIndex: 10,
+  },
+  correctPillText: { color: colors.accentInk, fontFamily: fonts.semibold, fontSize: 14 },
+  guideLink: {
+    alignSelf: 'flex-end',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
+    minHeight: 44,
+    paddingHorizontal: 10,
   },
-  correctText: { color: colors.cardFace, fontFamily: fonts.semibold, fontSize: 22, marginTop: 12 },
+  guideLinkText: { color: colors.textSecondary, fontFamily: fonts.body, fontSize: 15 },
   sheetBackdrop: { flex: 1, backgroundColor: 'rgba(3, 6, 20, 0.72)', justifyContent: 'flex-end' },
   sheetPanel: {
     backgroundColor: colors.surface,

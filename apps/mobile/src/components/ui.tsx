@@ -45,21 +45,24 @@ export function ChoiceButton({
   onPress,
   disabled = false,
   flex = 1,
+  correct = false,
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
   flex?: number;
+  correct?: boolean;
 }) {
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      style={[styles.choice, { flex }, disabled && styles.choiceDisabled]}
+      accessibilityState={{ disabled, selected: correct }}
+      style={[styles.choice, { flex }, disabled && styles.choiceDisabled, correct && styles.choiceCorrect]}
     >
-      <Text style={[styles.choiceText, disabled && styles.choiceTextDisabled]}>{label}</Text>
+      {correct && <Feather name="check" size={18} color={colors.bg} />}
+      <Text style={[styles.choiceText, disabled && styles.choiceTextDisabled, correct && styles.choiceTextCorrect]}>{label}</Text>
     </Pressable>
   );
 }
@@ -111,9 +114,13 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     alignItems: 'center',
     justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 6,
     paddingHorizontal: 8,
   },
   choiceDisabled: { backgroundColor: colors.surface },
+  choiceCorrect: { backgroundColor: colors.positive, borderColor: colors.positive, transform: [{ scale: 1.04 }] },
+  choiceTextCorrect: { color: colors.bg },
   choiceText: { color: colors.text, fontFamily: fonts.semibold, fontSize: 18 },
   choiceTextDisabled: { color: colors.textMuted },
 });
