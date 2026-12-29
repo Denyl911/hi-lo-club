@@ -263,7 +263,7 @@ export const useProgress = create<ProgressState>((set, get) => ({
     const lessonCompletedNow =
       !!lessonId && !state.completedLessons.includes(lessonId);
     const newBest = isBetter(key, best, state.bests[key]);
-    const earned = starsForResult(key, best);
+    const earned = starsForResult(key, best, state.bests['count-shoe']?.seconds);
     let stars = state.stars;
     if (earned > 0) {
       stars = { ...state.stars, [key]: Math.max(state.stars[key] ?? 0, earned) };

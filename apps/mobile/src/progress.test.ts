@@ -122,6 +122,11 @@ describe('progress helpers', () => {
     expect(starsForResult('count-shoe', { correct: 1, total: 1, avgMs: 45000, seconds: 45 })).toBe(2);
     expect(starsForResult('count-shoe', { correct: 1, total: 1, avgMs: 35000, seconds: 35 })).toBe(3);
     expect(starsForResult('count-shoe', { correct: 0, total: 1, avgMs: 35000, seconds: 35 })).toBe(0);
+    // Marca personal: primer exacto vale 2 aunque sea lento; mejorarla premia.
+    expect(starsForResult('count-shoe', { correct: 1, total: 1, avgMs: 110000, seconds: 110 })).toBe(2);
+    expect(starsForResult('count-shoe', { correct: 1, total: 1, avgMs: 100000, seconds: 100 }, 120)).toBe(3);
+    expect(starsForResult('count-shoe', { correct: 1, total: 1, avgMs: 115000, seconds: 115 }, 120)).toBe(2);
+    expect(starsForResult('count-shoe', { correct: 1, total: 1, avgMs: 130000, seconds: 130 }, 120)).toBe(1);
   });
 
   const met = (days: string[]) => Object.fromEntries(days.map((d) => [d, 20]));

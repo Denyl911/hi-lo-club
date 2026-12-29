@@ -4,19 +4,17 @@
   "title": "Cuenta el mazo (y la carta que falta)",
   "theory": [
     "Cuenta el mazo menos la carta oculta:\nsu valor es **el opuesto de tu cuenta**.",
-    "Meta: **cuenta exacta del mazo en menos de 60 segundos**.\nDespués, en 40 segundos."
+    "**Mazo exacto**, sin prisa la primera vez.\nTu marca, tu meta: bájala poco a poco."
   ],
   "exercises": [
     {
       "type": "count-shoe",
       "decks": 1,
-      "timeLimitSec": 60,
       "difficulty": 1,
       "skillId": "hilo.mazo",
       "mastery": {
         "accuracy": 1,
         "window": 3,
-        "medianMs": 40000,
         "streak": 3
       }
     }

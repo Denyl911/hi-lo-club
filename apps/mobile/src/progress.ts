@@ -144,8 +144,9 @@ export function recommendToday(input: {
 
 /**
  * Estrellas de un resultado (DESIGN.md §5/§6): precisión y velocidad.
- * Mazo exacto: ≤40 s = 3, ≤60 s = 2, exacto más lento = 1.
- * shortcut: umbrales provisionales de velocidad por drill; calibrar con testers.
+ * Mazo exacto: ≤40 s = 3; si no, contra tu marca anterior: primer mazo
+ * exacto = 2, mejorarla ≥10 % = 3, mejorarla = 2, repetir sin mejorar = 1.
+ * shortcut: umbrales provisionales; calibrar con testers.
  */
 const SPEED_LIMIT_MS: Record<string, number> = {
   'value-rapid': 1200,
@@ -157,11 +158,15 @@ const SPEED_LIMIT_MS: Record<string, number> = {
 export function starsForResult(
   key: string,
   result: { correct: number; total: number; avgMs: number; seconds?: number },
+  prevBestSeconds?: number,
 ): number {
   if (key === 'count-shoe') {
     if (result.correct < 1) return 0;
     const seconds = result.seconds ?? Infinity;
-    return seconds <= 40 ? 3 : seconds <= 60 ? 2 : 1;
+    if (seconds <= 40) return 3;
+    if (prevBestSeconds === undefined) return 2;
+    if (seconds < prevBestSeconds * 0.9) return 3;
+    return seconds < prevBestSeconds ? 2 : 1;
   }
   if (result.total === 0) return 0;
   const accuracy = result.correct / result.total;
